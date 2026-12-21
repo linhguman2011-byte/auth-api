@@ -2866,7 +2866,7 @@
       : (data && (data.decks || data.items || data.data)) || [];
     if (typeof trashDecks !== "undefined") trashDecks = list;
     if (typeof updateTrashBadge === "function") updateTrashBadge();
-  } catch (_) {}
+  } catch (err) { console.warn("syncTrashFromServer:", err); }
 };
 window.syncTrashFromServer();
         })();
