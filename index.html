@@ -2856,32 +2856,48 @@
         window.syncTrashFromServer = async function syncTrashFromServer() {
     const base =
       (typeof window.API_BASE === "string" && window.API_BASE) ||
+      localStorage.getItem("slide_free_api_base_url_v1") ||
       location.origin;
+
+    const sessionRaw = localStorage.getItem("slide_free_owner_session_v2");
+    let sessionToken = "";
+    if (sessionRaw) {
+      try {
+        sessionToken = JSON.parse(sessionRaw)?.token || "";
+      } catch (_) {}
+    }
+
+    const token =
+      localStorage.getItem("auth_token") ||
+      sessionToken ||
+      "";
 
     const headers = {};
     if (typeof authHeaders === "function") {
       Object.assign(headers, authHeaders());
     }
-
-    if (!headers.Authorization) {
-      const storages = [localStorage, sessionStorage];
-      for (const st of storages) {
-        for (const k of Object.keys(st)) {
-          if (/token|auth|session|jwt/i.test(k)) {
-            const raw = st.getItem(k);
-            if (!raw) continue;
-            const val = raw.startsWith("{")
-              ? (JSON.parse(raw)?.access_token || JSON.parse(raw)?.token || "")
-              : raw.replace(/^"|"$/g, "");
-            if (val && val.length > 20) {
-              headers.Authorization = val.startsWith("Bearer ") ? val : `Bearer ${val}`;
-              break;
-            }
-          }
-        }
-        if (headers.Authorization) break;
-      }
+    if (token) {
+      headers.Authorization = token.startsWith("Bearer ") ? token : `Bearer ${token}`;
     }
+
+    const paintBadge = (count) => {
+      const trashBtn = Array.from(document.querySelectorAll("button, a")).find(
+        (el) => el.textContent && el.textContent.includes("Thùng rác")
+      );
+      if (!trashBtn) return;
+      let badge = trashBtn.querySelector("[data-trash-badge]");
+      if (!badge && count > 0) {
+        badge = document.createElement("span");
+        badge.setAttribute("data-trash-badge", "1");
+        badge.style.cssText =
+          "margin-left:6px;padding:1px 6px;border-radius:999px;font-size:12px;background:#ef4444;color:#fff;";
+        trashBtn.appendChild(badge);
+      }
+      if (badge) {
+        badge.textContent = count > 0 ? String(count) : "";
+        badge.style.display = count > 0 ? "inline-block" : "none";
+      }
+    };
 
     try {
       const res = await fetch(`${base}/api/decks/trash`, {
@@ -2889,36 +2905,31 @@
         credentials: "include",
         headers
       });
+
       if (!res.ok) {
-        console.warn("syncTrashFromServer HTTP:", res.status);
+        let cachedTrash = [];
+        try {
+          cachedTrash = JSON.parse(localStorage.getItem("slide_free_trash_v1") || "[]");
+        } catch (_) {}
+        if (Array.isArray(cachedTrash)) {
+          if (typeof trashDecks !== "undefined") trashDecks = cachedTrash;
+          paintBadge(cachedTrash.length);
+        }
         return;
       }
+
       const data = await res.json();
       const list = Array.isArray(data)
         ? data
         : (data && (data.decks || data.trash || data.items || data.data)) || [];
 
+      localStorage.setItem("slide_free_trash_v1", JSON.stringify(list));
       if (typeof trashDecks !== "undefined") trashDecks = list;
       if (typeof updateTrashBadge === "function") updateTrashBadge();
+      paintBadge(list.length);
+
       if (typeof renderTrash === "function" && location.hash === "#trash") {
         renderTrash();
-      }
-
-      const trashBtn = Array.from(document.querySelectorAll("button, a")).find(
-        (el) => el.textContent && el.textContent.includes("Thùng rác")
-      );
-      if (trashBtn) {
-        let badge = trashBtn.querySelector("[data-trash-badge], .badge, .count");
-        if (!badge && list.length > 0) {
-          badge = document.createElement("span");
-          badge.setAttribute("data-trash-badge", "1");
-          badge.style.marginLeft = "6px";
-          trashBtn.appendChild(badge);
-        }
-        if (badge) {
-          badge.textContent = list.length > 0 ? String(list.length) : "";
-          badge.style.display = list.length > 0 ? "" : "none";
-        }
       }
 
       window.dispatchEvent(new CustomEvent("trash:synced", { detail: list }));
@@ -2926,6 +2937,13 @@
       console.warn("syncTrashFromServer:", err);
     }
   };
+
+  window.addEventListener("hashchange", () => {
+    if (location.hash === "#trash" && typeof window.syncTrashFromServer === "function") {
+      window.syncTrashFromServer();
+    }
+  });
+
   window.syncTrashFromServer();
         })();
     </script>
