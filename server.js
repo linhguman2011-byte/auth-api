@@ -161,6 +161,23 @@ function requireAuth(req, res, next) {
   return next();
 }
 
+async function createNotification({ title, message = '', type = 'info', target_id = null }) {
+  if (!supabase) return;
+  const row = {
+    id: `notif-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+    title: String(title || '').slice(0, 200),
+    message: String(message || '').slice(0, 500),
+    type,
+    target_id,
+    read_by_owner: false,
+    read_at: null,
+  };
+  const { error } = await supabase.from('notifications').insert(row);
+  if (error) {
+    console.warn('Insert notification skipped:', error.message);
+  }
+}
+
 async function sendOtpEmail(email, otp) {
   if (!RESEND_API_KEY) {
     if (NODE_ENV === 'production') {
@@ -189,6 +206,7 @@ async function sendOtpEmail(email, otp) {
   }
 }
 
+// --- Auth ---
 app.post('/api/auth/send-otp', async (req, res) => {
   const email = normalizeEmail(req.body?.email);
   if (!email) {
@@ -283,14 +301,21 @@ app.post('/api/auth/logout', requireAuth, (req, res) => {
   return res.json({ ok: true, message: 'Logged out' });
 });
 
-// --- Decks ---
-app.get('/api/decks', async (_req, res) => {
+// --- Decks (Thư viện & Thùng rác đồng bộ Supabase) ---
+app.get('/api/decks', async (req, res) => {
   if (!requireSupabase(res)) return;
-  const { data, error } = await supabase
-    .from('decks')
-    .select('*')
-    .order('created_at', { ascending: false });
+  const scope = String(req.query?.scope || 'active');
 
+  let query = supabase.from('decks').select('*').order('created_at', { ascending: false });
+  if (scope === 'trash') {
+    query = query.not('deleted_at', 'is', null);
+  } else if (scope === 'all') {
+    // trả tất cả
+  } else {
+    query = query.is('deleted_at', null);
+  }
+
+  const { data, error } = await query;
   if (error) {
     console.error('GET /api/decks failed:', error);
     return res.status(500).json({ ok: false, error: error.message });
@@ -313,6 +338,8 @@ app.post('/api/decks', requireAuth, async (req, res) => {
     description: String(req.body?.description || ''),
     download_url: String(req.body?.download_url || ''),
     slides: Array.isArray(req.body?.slides) ? req.body.slides : [],
+    deleted_at: null,
+    deleted_by: null,
   };
 
   const { data, error } = await supabase
@@ -325,9 +352,56 @@ app.post('/api/decks', requireAuth, async (req, res) => {
     console.error('POST /api/decks failed:', error);
     return res.status(500).json({ ok: false, error: error.message });
   }
+
+  await createNotification({
+    title: 'Thêm bài thuyết trình mới',
+    message: title,
+    type: 'deck_created',
+    target_id: data.id,
+  });
+
   return res.status(201).json({ ok: true, deck: data });
 });
 
+// Chuyển vào thùng rác hoặc khôi phục
+app.patch('/api/decks/:id', requireAuth, async (req, res) => {
+  if (!requireSupabase(res)) return;
+  const action = String(req.body?.action || '').trim();
+  const patch = {};
+
+  if (action === 'trash' || req.body?.trashed === true) {
+    patch.deleted_at = new Date().toISOString();
+    patch.deleted_by = req.user.email || 'owner';
+  } else if (action === 'restore' || req.body?.trashed === false) {
+    patch.deleted_at = null;
+    patch.deleted_by = null;
+  } else {
+    return res.status(400).json({ ok: false, error: 'Invalid action (use trash or restore)' });
+  }
+
+  const { data, error } = await supabase
+    .from('decks')
+    .update(patch)
+    .eq('id', req.params.id)
+    .select()
+    .single();
+
+  if (error) {
+    console.error('PATCH /api/decks failed:', error);
+    return res.status(500).json({ ok: false, error: error.message });
+  }
+
+  await createNotification({
+    title: patch.deleted_at ? 'Chuyển slide vào thùng rác' : 'Khôi phục slide từ thùng rác',
+    message: data?.title || req.params.id,
+    type: patch.deleted_at ? 'deck_trashed' : 'deck_restored',
+    target_id: req.params.id,
+  });
+
+  return res.json({ ok: true, deck: data });
+});
+
+// Xóa vĩnh viễn
 app.delete('/api/decks/:id', requireAuth, async (req, res) => {
   if (!requireSupabase(res)) return;
   const { error } = await supabase.from('decks').delete().eq('id', req.params.id);
@@ -381,7 +455,79 @@ app.post('/api/feedbacks', async (req, res) => {
     console.error('POST /api/feedbacks failed:', error);
     return res.status(500).json({ ok: false, error: error.message });
   }
+
+  await createNotification({
+    title: 'Góp ý mới',
+    message: `${row.author}: ${content.slice(0, 120)}`,
+    type: 'feedback_created',
+    target_id: row.id,
+  });
+
   return res.status(201).json({ ok: true, feedback: data });
+});
+
+app.patch('/api/feedbacks/:id', requireAuth, async (req, res) => {
+  if (!requireSupabase(res)) return;
+  const patch = {};
+  if (typeof req.body?.pinned === 'boolean') patch.pinned = req.body.pinned;
+  if (req.body?.reactions && typeof req.body.reactions === 'object') {
+    patch.reactions = req.body.reactions;
+  }
+
+  const { data, error } = await supabase
+    .from('feedbacks')
+    .update(patch)
+    .eq('id', req.params.id)
+    .select()
+    .single();
+
+  if (error) {
+    console.error('PATCH /api/feedbacks failed:', error);
+    return res.status(500).json({ ok: false, error: error.message });
+  }
+  return res.json({ ok: true, feedback: data });
+});
+
+app.delete('/api/feedbacks/:id', requireAuth, async (req, res) => {
+  if (!requireSupabase(res)) return;
+  const { error } = await supabase.from('feedbacks').delete().eq('id', req.params.id);
+  if (error) {
+    console.error('DELETE /api/feedbacks failed:', error);
+    return res.status(500).json({ ok: false, error: error.message });
+  }
+  return res.json({ ok: true });
+});
+
+// --- Notifications (đồng bộ chuông thông báo) ---
+app.get('/api/notifications', async (_req, res) => {
+  if (!requireSupabase(res)) return;
+  const { data, error } = await supabase
+    .from('notifications')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(50);
+
+  if (error) {
+    console.error('GET /api/notifications failed:', error);
+    return res.status(500).json({ ok: false, error: error.message });
+  }
+  const items = data ?? [];
+  const unreadCount = items.filter((n) => !n.read_by_owner).length;
+  return res.json({ ok: true, notifications: items, unreadCount });
+});
+
+app.post('/api/notifications/read-all', requireAuth, async (_req, res) => {
+  if (!requireSupabase(res)) return;
+  const { error } = await supabase
+    .from('notifications')
+    .update({ read_by_owner: true, read_at: new Date().toISOString() })
+    .eq('read_by_owner', false);
+
+  if (error) {
+    console.error('POST /api/notifications/read-all failed:', error);
+    return res.status(500).json({ ok: false, error: error.message });
+  }
+  return res.json({ ok: true });
 });
 
 // --- Upload slide lên bucket `slides` ---
