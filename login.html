@@ -24,64 +24,85 @@
   <pre id="out">Chưa có thao tác.</pre>
 
   <script>
-    const API = 'http://localhost:4000';
+    const API = window.location.origin;
     const out = document.getElementById('out');
     let token = localStorage.getItem('auth_token') || '';
 
-    const show = (data) => { out.textContent = JSON.stringify(data, null, 2); };
+    const show = (data) => {
+      out.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+    };
+
+    const postJson = async (path, payload, auth = false) => {
+      const headers = { 'Content-Type': 'application/json' };
+      if (auth && token) headers.Authorization = `Bearer ${token}`;
+
+      const res = await fetch(`${API}${path}`, {
+        method: 'POST',
+        headers,
+        credentials: 'include',
+        body: payload ? JSON.stringify(payload) : undefined,
+      });
+
+      const text = await res.text();
+      let data = text;
+      try { data = JSON.parse(text); } catch (_) {}
+      return { ok: res.ok, status: res.status, data };
+    };
 
     document.getElementById('sendBtn').onclick = async () => {
       const email = document.getElementById('email').value.trim();
-      const res = await fetch(`${API}/api/auth/send-otp`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-      const data = await res.json();
-      if (data.devOtp) document.getElementById('otp').value = data.devOtp;
-      show(data);
+      show('Đang gửi OTP...');
+      try {
+        const result = await postJson('/api/auth/send-otp', { email });
+        show(result);
+      } catch (err) {
+        show({ error: 'Lỗi fetch send-otp', detail: String(err) });
+      }
     };
 
     document.getElementById('verifyBtn').onclick = async () => {
       const email = document.getElementById('email').value.trim();
       const otp = document.getElementById('otp').value.trim();
+      show('Đang xác thực OTP...');
+      try {
+        const vResult = await postJson('/api/auth/verify-otp', { email, otp });
+        if (!vResult.ok) return show(vResult);
 
-      const vRes = await fetch(`${API}/api/auth/verify-otp`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, otp }),
-      });
-      const vData = await vRes.json();
-      if (!vRes.ok) return show(vData);
-
-      const lRes = await fetch(`${API}/api/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-      const lData = await lRes.json();
-      if (lData.token) {
-        token = lData.token;
-        localStorage.setItem('auth_token', token);
+        const lResult = await postJson('/api/auth/login', { email, otp });
+        if (lResult.data && lResult.data.token) {
+          token = lResult.data.token;
+          localStorage.setItem('auth_token', token);
+        }
+        show(lResult);
+      } catch (err) {
+        show({ error: 'Lỗi verify/login', detail: String(err) });
       }
-      show(lData);
     };
 
     document.getElementById('meBtn').onclick = async () => {
-      const res = await fetch(`${API}/api/auth/me`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      show(await res.json());
+      show('Đang kiểm tra phiên...');
+      try {
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
+        const res = await fetch(`${API}/api/auth/me`, { headers, credentials: 'include' });
+        const text = await res.text();
+        let data = text;
+        try { data = JSON.parse(text); } catch (_) {}
+        show({ ok: res.ok, status: res.status, data });
+      } catch (err) {
+        show({ error: 'Lỗi /me', detail: String(err) });
+      }
     };
 
     document.getElementById('logoutBtn').onclick = async () => {
-      const res = await fetch(`${API}/api/auth/logout`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      token = '';
-      localStorage.removeItem('auth_token');
-      show(await res.json());
+      show('Đang đăng xuất...');
+      try {
+        const result = await postJson('/api/auth/logout', null, true);
+        token = '';
+        localStorage.removeItem('auth_token');
+        show(result);
+      } catch (err) {
+        show({ error: 'Lỗi logout', detail: String(err) });
+      }
     };
   </script>
 </body>
