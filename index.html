@@ -77,40 +77,22 @@
         }
 
         .topbar {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 14px;
-            padding: 18px 24px;
-            border-radius: 14px;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            box-shadow: var(--shadow);
-            margin-bottom: 20px;
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+            gap: 14px; padding: 18px 24px; border-radius: 14px;
+            background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 20px;
         }
-
         .brand h1 { margin: 0; font-size: 1.25rem; font-weight: 700; display: inline-flex; align-items: center; gap: 10px; }
         .brand-icon { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 10px; background: var(--accent); color: #fff; }
         .brand p { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
-
         .topbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-left: auto; }
         .role-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--ink-2); font-size: 0.8rem; font-weight: 700; }
         .role-badge.owner { border-color: rgba(29, 92, 74, 0.35); background: var(--accent-soft); color: var(--accent-hover); }
 
         .notif-wrap { position: relative; }
         .notif-bell-btn, .theme-toggle-btn {
-            position: relative;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 40px;
-            height: 40px;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-            background: var(--surface);
-            color: var(--ink);
-            cursor: pointer;
+            position: relative; display: inline-flex; align-items: center; justify-content: center;
+            width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border);
+            background: var(--surface); color: var(--ink); cursor: pointer;
         }
         .notif-count-badge {
             position: absolute; top: -5px; right: -5px; min-width: 19px; height: 19px; padding: 0 5px;
@@ -127,12 +109,7 @@
         .notif-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 0.88rem; font-weight: 700; }
         .notif-head-actions { display: flex; gap: 6px; }
         .notif-list { overflow: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
-        .notif-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); font-size: 0.82rem; }
-        .notif-sym { width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-        .notif-sym.info { background: var(--info-soft); color: var(--info); }
-        .notif-sym.success { background: var(--accent-soft); color: var(--accent-hover); }
-        .notif-sym.warning { background: var(--warn-soft); color: var(--warn); }
-        .notif-sym.error { background: var(--danger-soft); color: var(--danger); }
+        .notif-item { padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); font-size: 0.82rem; }
         .notif-msg { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
         .notif-time { margin-top: 2px; font-size: 0.72rem; color: var(--muted); }
         .notif-empty { padding: 24px 12px; text-align: center; color: var(--muted); font-size: 0.83rem; }
@@ -142,6 +119,12 @@
         .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
         .btn-danger { color: var(--danger); border-color: rgba(180, 35, 24, 0.28); background: var(--danger-soft); }
         .btn-sm { padding: 7px 14px; font-size: 0.82rem; border-radius: 8px; }
+
+        /* Hien tat ca nut/khu vuc Chu web ben phia Khach, nhung khoa thao tac khi chua xac thuc */
+        .owner-only-section { display: inline-flex; }
+        div.owner-only-section, section.owner-only-section { display: block; }
+        body:not(.owner-unlocked) .owner-locked-btn { opacity: 0.72; cursor: not-allowed; }
+        body:not(.owner-unlocked) .slide-manager { opacity: 0.78; }
 
         .nav-tabs { display: flex; gap: 10px; margin-bottom: 18px; border-bottom: 1px solid var(--border); padding-bottom: 12px; flex-wrap: wrap; }
         .nav-tab { padding: 9px 18px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--ink-2); font-weight: 600; font-size: 0.92rem; cursor: pointer; }
@@ -245,12 +228,6 @@
         .slide-manage-btns { display: flex; gap: 4px; }
         .trash-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-hover); font-size: 0.75rem; font-weight: 700; }
         .trash-empty { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 36px 24px; text-align: center; color: var(--muted); }
-
-        /* Fix: khi mở khóa Chủ web, các phần tử .owner-only-section hiển thị đúng */
-        .owner-only-section { display: none; }
-        body.owner-unlocked .owner-only-section:not([hidden]) { display: inline-flex; }
-        body.owner-unlocked div.owner-only-section:not([hidden]),
-        body.owner-unlocked section.owner-only-section:not([hidden]) { display: block; }
     </style>
 </head>
 <body>
@@ -287,11 +264,11 @@
                         </div>
                     </div>
                     <button type="button" class="btn btn-sm" id="ownerAuthBtn">Đăng nhập Chủ web</button>
-                    <button type="button" class="btn owner-only-section" id="openTrashBtn" hidden>
+                    <button type="button" class="btn owner-only-section owner-locked-btn" id="openTrashBtn">
                         <span>Thùng rác</span>
                         <span class="trash-badge" id="trashCountBadge" hidden>0</span>
                     </button>
-                    <button type="button" class="btn btn-primary owner-only-section" id="openAddDeckBtn" hidden>+ Thêm bài</button>
+                    <button type="button" class="btn btn-primary owner-only-section owner-locked-btn" id="openAddDeckBtn">+ Thêm bài</button>
                     <button type="button" class="theme-toggle-btn" id="themeToggleLibraryBtn" aria-label="Chuyển giao diện"></button>
                 </div>
             </header>
@@ -374,13 +351,13 @@
                     <button type="button" class="btn btn-primary" id="nextSlideBtn">Slide tiếp →</button>
                 </div>
                 <div class="slide-strip" id="slideStrip"></div>
-                <div class="slide-manager owner-only-section" id="slideManagerBox" hidden>
+                <div class="slide-manager owner-only-section" id="slideManagerBox">
                     <div class="slide-manager-head">
-                        <h3>Quản lý slide</h3>
+                        <h3>Quản lý slide (chỉ Chủ web)</h3>
                         <div style="display:flex;gap:8px;">
                             <input type="file" id="slideFileInput" accept="image/*,application/pdf,.pdf" multiple style="display:none;">
-                            <button type="button" class="btn btn-primary btn-sm" id="addSlideFilesBtn">+ Thêm ảnh / PDF</button>
-                            <button type="button" class="btn btn-sm" id="addBlankSlideBtn">+ Trang trống</button>
+                            <button type="button" class="btn btn-primary btn-sm owner-locked-btn" id="addSlideFilesBtn">+ Thêm ảnh / PDF</button>
+                            <button type="button" class="btn btn-sm owner-locked-btn" id="addBlankSlideBtn">+ Trang trống</button>
                         </div>
                     </div>
                     <div class="slide-dropzone" id="slideDropzone">Kéo &amp; thả ảnh hoặc PDF vào đây để tự tách thành từng slide.</div>
@@ -389,15 +366,15 @@
             </div>
         </section>
 
-        <section class="trash-page owner-only-section" id="trashPage" hidden>
+        <section class="trash-page owner-only-section" id="trashPage">
             <div class="viewer-topbar">
                 <div class="viewer-meta">
                     <button type="button" class="btn btn-sm" id="backFromTrashBtn">← Quay lại thư viện</button>
                     <h2>Thùng rác</h2>
                 </div>
                 <div class="viewer-actions">
-                    <button type="button" class="btn btn-primary btn-sm" id="restoreAllTrashBtn" hidden>Khôi phục tất cả</button>
-                    <button type="button" class="btn btn-danger btn-sm" id="clearTrashBtn" hidden>Dọn sạch</button>
+                    <button type="button" class="btn btn-primary btn-sm owner-locked-btn" id="restoreAllTrashBtn" hidden>Khôi phục tất cả</button>
+                    <button type="button" class="btn btn-danger btn-sm owner-locked-btn" id="clearTrashBtn" hidden>Dọn sạch</button>
                     <button type="button" class="theme-toggle-btn" id="themeToggleTrashBtn"></button>
                 </div>
             </div>
@@ -449,7 +426,6 @@
                     <button type="button" class="btn" id="cancelOwnerLoginBtn">Hủy</button>
                     <button type="submit" class="btn btn-primary" id="submitOtpLoginBtn">Xác nhận OTP</button>
                 </div>
-                <p class="auth-demo-note">Hook sẵn sàng: <code>requestOtpFromBackend</code> &amp; <code>verifyOtpWithBackend</code>.</p>
             </form>
         </div>
     </div>
@@ -532,7 +508,7 @@
                 const unread = notifications.filter((n) => !n.read).length;
                 if (badge) { badge.textContent = String(unread); badge.hidden = unread === 0; }
                 if (!list) return;
-                list.innerHTML = notifications.length ? notifications.map((n) => `<div class="notif-item"><div class="notif-body"><p class="notif-msg">${escapeHtml(n.message)}</p><div class="notif-time">${escapeHtml(n.time)}</div></div></div>`).join("") : `<div class="notif-empty">Chưa có thông báo nào.</div>`;
+                list.innerHTML = notifications.length ? notifications.map((n) => `<div class="notif-item"><p class="notif-msg">${escapeHtml(n.message)}</p><div class="notif-time">${escapeHtml(n.time)}</div></div>`).join("") : `<div class="notif-empty">Chưa có thông báo nào.</div>`;
             }
 
             async function apiRequest(pathname, options) {
@@ -564,14 +540,17 @@
                 const badge = byId("ownerStatusBadge"), authBtn = byId("ownerAuthBtn");
                 if (badge) { badge.textContent = verified ? "Chủ web" : "Chế độ: Khách"; badge.classList.toggle("owner", verified); }
                 if (authBtn) authBtn.textContent = verified ? "Khóa quyền Chủ web" : "Đăng nhập Chủ web";
-                document.querySelectorAll(".owner-only-section").forEach((el) => { el.hidden = !verified; });
+                document.querySelectorAll(".owner-locked-btn").forEach((el) => {
+                    el.setAttribute("aria-disabled", String(!verified));
+                    el.title = verified ? "" : "Chỉ Chủ web mới dùng được (bấm để đăng nhập OTP)";
+                });
                 updateTrashBadge();
             }
 
             function updateTrashBadge() {
                 const badge = byId("trashCountBadge");
                 if (!badge) return;
-                if (isOwnerVerified() && trashDecks.length > 0) { badge.textContent = String(trashDecks.length); badge.hidden = false; }
+                if (trashDecks.length > 0) { badge.textContent = String(trashDecks.length); badge.hidden = false; }
                 else badge.hidden = true;
             }
 
@@ -579,7 +558,7 @@
             function closeModal(id) { const el = byId(id); if (el) { el.classList.remove("open"); el.setAttribute("aria-hidden", "true"); } }
             function requireOwner(actionName) {
                 if (isOwnerVerified()) return true;
-                pushNotification("Cần đăng nhập Chủ web để " + (actionName || "thao tác"), "warning");
+                pushNotification("Chế độ Khách chỉ xem — cần đăng nhập OTP Chủ web để " + (actionName || "thao tác"), "warning");
                 openOwnerLoginModal();
                 return false;
             }
@@ -614,7 +593,6 @@
                 const totalPages = Math.max(1, Math.ceil(filtered.length / DECKS_PER_PAGE));
                 currentPage = Math.max(1, Math.min(currentPage, totalPages));
                 const slice = filtered.slice((currentPage - 1) * DECKS_PER_PAGE, currentPage * DECKS_PER_PAGE);
-                const verified = isOwnerVerified();
                 grid.innerHTML = slice.map((d) => `
                     <article class="deck-card">
                         <div class="deck-thumb"><img src="${(d.slides && d.slides[0]) || makeSlideSvg(d.title, d.source, "#1d5c4a")}" alt="${escapeHtml(d.title)}"></div>
@@ -625,11 +603,13 @@
                         </div>
                         <div class="deck-actions">
                             <button type="button" class="btn btn-primary btn-sm" data-action="view" data-id="${escapeHtml(d.id)}">Xem slide</button>
-                            ${verified ? `<button type="button" class="btn btn-sm" data-action="edit" data-id="${escapeHtml(d.id)}">Sửa</button><button type="button" class="btn btn-danger btn-sm" data-action="delete" data-id="${escapeHtml(d.id)}">Xóa</button>` : ""}
+                            <button type="button" class="btn btn-sm owner-locked-btn" data-action="edit" data-id="${escapeHtml(d.id)}">Sửa</button>
+                            <button type="button" class="btn btn-danger btn-sm owner-locked-btn" data-action="delete" data-id="${escapeHtml(d.id)}">Xóa</button>
                         </div>
                     </article>
                 `).join("");
                 pager.innerHTML = totalPages <= 1 ? "" : Array.from({ length: totalPages }, (_, i) => `<button type="button" class="page-btn ${i + 1 === currentPage ? "active" : ""}" data-page="${i + 1}">${i + 1}</button>`).join("");
+                applyOwnerPermissionsUI();
             }
 
             async function readFilesAsSlides(fileList) {
@@ -654,7 +634,12 @@
                 return out;
             }
 
-            // Events
+            byId("openTrashBtn").addEventListener("click", () => {
+                if (!requireOwner("mở Thùng rác")) return;
+                showPage("trash");
+            });
+            byId("backFromTrashBtn").addEventListener("click", () => showPage("library"));
+
             byId("openAddDeckBtn").addEventListener("click", () => {
                 if (!requireOwner("thêm bài thuyết trình")) return;
                 byId("addDeckTitle").textContent = "Thêm bài thuyết trình mới";
@@ -725,6 +710,19 @@
                 }
             });
 
+            byId("addSlideFilesBtn").addEventListener("click", () => {
+                if (!requireOwner("thêm ảnh / PDF")) return;
+                byId("slideFileInput").click();
+            });
+            byId("addBlankSlideBtn").addEventListener("click", () => {
+                if (!requireOwner("thêm trang trống") || !activeViewerDeck) return;
+                activeViewerDeck.slides = activeViewerDeck.slides || [];
+                activeViewerDeck.slides.push(makeSlideSvg(activeViewerDeck.title, "Trang " + (activeViewerDeck.slides.length + 1), "#1d5c4a"));
+                writeJson(STORAGE_DECKS_KEY, decks);
+                renderDecks();
+                pushNotification("Đã thêm trang trống", "success");
+            });
+
             byId("ownerAuthBtn").addEventListener("click", () => {
                 if (isOwnerVerified()) {
                     ownerSession = null; writeJson(STORAGE_OWNER_SESSION_KEY, null);
@@ -779,7 +777,6 @@
                 byId("feedbackView").hidden = tab !== "feedback";
             }));
 
-            // Filter popovers
             const POP_MAP = [
                 ["sourceChipBtn", "sourcePopover", "sourceChipValue", "categorySelect", [["all","Tất cả"],["Canva","Canva"],["Google Slide","Google Slide"],["PowerPoint","PowerPoint"],["Pitch","Pitch"],["Keynote","Keynote"],["Figma","Figma"],["Notion","Notion"],["Gamma","Gamma"],["Khác","Khác"]]],
                 ["topicChipBtn", "topicPopover", "topicChipValue", "topicSelect", [["all","Tất cả"],["Văn học","Văn học"],["Toán học","Toán học"],["Vật lý","Vật lý"],["Địa lý","Địa lý"],["Lịch sử","Lịch sử"],["Khoa học viễn tưởng","Khoa học viễn tưởng"],["Hóa học","Hóa học"],["Sinh học","Sinh học"],["Tin học","Tin học"],["Ngoại ngữ","Ngoại ngữ"],["Kinh tế","Kinh tế"],["Nghệ thuật","Nghệ thuật"],["Khác","Khác"]]],
@@ -805,7 +802,6 @@
             byId("resetFiltersBtn").addEventListener("click", () => { POP_MAP.forEach(([, , , s]) => { byId(s).value = "all"; }); syncChips(); renderDecks(); });
             byId("searchInput").addEventListener("input", () => { currentPage = 1; renderDecks(); });
 
-            // Init
             applyOwnerPermissionsUI();
             syncChips();
             renderNotifications();
