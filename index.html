@@ -1478,16 +1478,6 @@
             let toastTimer = null;
             let noLinkTimer = null;
 
-            function persistViewerDeck(deck) {
-                if (!deck) return;
-                const idx = decks.findIndex((d) => d.id === deck.id);
-                if (idx !== -1) decks[idx] = deck;
-                writeJsonStorage(STORAGE_DECKS_KEY, decks);
-                if (typeof window.saveDeckApi === "function") {
-                    window.saveDeckApi(deck).catch((err) => console.warn("Save deck API failed:", err && err.message ? err.message : err));
-                }
-            }
-
             function renderNotifications() {
                 const list = byId("notifList");
                 const badge = byId("notifCountBadge");
@@ -2219,7 +2209,7 @@
                     renderDecks();
                     updateTrashBadge();
                     if (typeof window.deleteDeckApi === "function") {
-                        window.deleteDeckApi(id).catch((err) => console.warn("Delete deck API failed:", err && err.message ? err.message : err));
+                        window.deleteDeckApi(id).catch((err) => console.warn("Delete deck API failed:", err.message));
                     }
                     pushNotification("Đã chuyển bài thuyết trình vào Thùng rác", "info", true);
                 }
@@ -2326,7 +2316,7 @@
 
                     writeJsonStorage(STORAGE_DECKS_KEY, decks);
                     if (savedDeck && typeof window.saveDeckApi === "function") {
-                        window.saveDeckApi(savedDeck).catch((err) => console.warn("Save deck API failed:", err && err.message ? err.message : err));
+                        window.saveDeckApi(savedDeck).catch((err) => console.warn("Save deck API failed:", err.message));
                     }
                     closeModal("addDeckModal");
                     renderDecks();
@@ -2347,31 +2337,19 @@
             const restoreAllTrashBtn = byId("restoreAllTrashBtn");
             if (restoreAllTrashBtn) restoreAllTrashBtn.addEventListener("click", () => {
                 if (!guardOwnerAction("khôi phục thùng rác")) return;
-                const restored = trashDecks.slice();
-                decks = restored.concat(decks);
+                decks = trashDecks.concat(decks);
                 trashDecks = [];
                 writeJsonStorage(STORAGE_DECKS_KEY, decks);
                 writeJsonStorage(STORAGE_TRASH_KEY, trashDecks);
                 renderDecks(); renderTrash();
-                if (typeof window.saveDeckApi === "function") {
-                    restored.forEach((d) => {
-                        window.saveDeckApi(d).catch((err) => console.warn("Restore deck API failed:", err && err.message ? err.message : err));
-                    });
-                }
                 pushNotification("Đã khôi phục tất cả từ Thùng rác", "success", true);
             });
             const emptyTrashBtn = byId("emptyTrashBtn");
             if (emptyTrashBtn) emptyTrashBtn.addEventListener("click", () => {
                 if (!guardOwnerAction("dọn sạch thùng rác")) return;
-                const purged = trashDecks.slice();
                 trashDecks = [];
                 writeJsonStorage(STORAGE_TRASH_KEY, trashDecks);
                 renderTrash();
-                if (typeof window.deleteDeckApi === "function") {
-                    purged.forEach((d) => {
-                        window.deleteDeckApi(d.id).catch((err) => console.warn("Empty trash API failed:", err && err.message ? err.message : err));
-                    });
-                }
                 pushNotification("Đã dọn sạch Thùng rác", "info", true);
             });
             const trashList = byId("trashList");
@@ -2387,17 +2365,11 @@
                     writeJsonStorage(STORAGE_DECKS_KEY, decks);
                     writeJsonStorage(STORAGE_TRASH_KEY, trashDecks);
                     renderDecks(); renderTrash();
-                    if (typeof window.saveDeckApi === "function") {
-                        window.saveDeckApi(target).catch((err) => console.warn("Restore deck API failed:", err && err.message ? err.message : err));
-                    }
                     pushNotification("Đã khôi phục bài thuyết trình", "success", true);
                 } else {
                     trashDecks = trashDecks.filter((d) => d.id !== id);
                     writeJsonStorage(STORAGE_TRASH_KEY, trashDecks);
                     renderTrash();
-                    if (typeof window.deleteDeckApi === "function") {
-                        window.deleteDeckApi(id).catch((err) => console.warn("Purge deck API failed:", err && err.message ? err.message : err));
-                    }
                     pushNotification("Đã xóa vĩnh viễn", "warning", true);
                 }
             });
@@ -2582,7 +2554,9 @@
                 if (!added.length) return pushNotification("Không đọc được tệp ảnh/PDF", "warning", true);
                 activeViewerDeck.slides = (activeViewerDeck.slides || []).concat(added);
                 activeSlideIndex = activeViewerDeck.slides.length - added.length;
-                persistViewerDeck(activeViewerDeck);
+                const idx = decks.findIndex((d) => d.id === activeViewerDeck.id);
+                if (idx !== -1) decks[idx] = activeViewerDeck;
+                writeJsonStorage(STORAGE_DECKS_KEY, decks);
                 renderDecks(); updateViewerSlide();
                 pushNotification(`Đã thêm ${added.length} slide`, "success", true);
             });
@@ -2604,7 +2578,9 @@
                     if (!added.length) return pushNotification("Không đọc được tệp ảnh/PDF", "warning", true);
                     activeViewerDeck.slides = (activeViewerDeck.slides || []).concat(added);
                     activeSlideIndex = activeViewerDeck.slides.length - added.length;
-                    persistViewerDeck(activeViewerDeck);
+                    const idx = decks.findIndex((d) => d.id === activeViewerDeck.id);
+                    if (idx !== -1) decks[idx] = activeViewerDeck;
+                    writeJsonStorage(STORAGE_DECKS_KEY, decks);
                     renderDecks(); updateViewerSlide();
                     pushNotification(`Đã thêm ${added.length} slide`, "success", true);
                 });
@@ -2616,7 +2592,7 @@
                 activeViewerDeck.slides = activeViewerDeck.slides || [];
                 activeViewerDeck.slides.push(makeSlideSvg(activeViewerDeck.title, "Trang " + (activeViewerDeck.slides.length + 1), "#1d5c4a"));
                 activeSlideIndex = activeViewerDeck.slides.length - 1;
-                persistViewerDeck(activeViewerDeck);
+                writeJsonStorage(STORAGE_DECKS_KEY, decks);
                 renderDecks(); updateViewerSlide();
                 pushNotification("Đã thêm trang trống", "success", true);
             });
@@ -2634,7 +2610,7 @@
                     if (i < 0 || j < 0 || i >= slides.length || j >= slides.length) return;
                     [slides[i], slides[j]] = [slides[j], slides[i]];
                     activeSlideIndex = j;
-                    persistViewerDeck(activeViewerDeck);
+                    writeJsonStorage(STORAGE_DECKS_KEY, decks);
                     return updateViewerSlide();
                 }
                 const del = e.target.closest("[data-manage-delete]");
@@ -2643,7 +2619,7 @@
                     if (i < 0 || i >= slides.length) return;
                     slides.splice(i, 1);
                     activeSlideIndex = Math.max(0, Math.min(activeSlideIndex, slides.length - 1));
-                    persistViewerDeck(activeViewerDeck);
+                    writeJsonStorage(STORAGE_DECKS_KEY, decks);
                     renderDecks(); updateViewerSlide();
                     pushNotification("Đã xóa slide", "info", true);
                 }
@@ -2690,7 +2666,7 @@
                 feedbackItems.unshift(newFb);
                 writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
                 if (typeof window.createFeedbackApi === "function") {
-                    window.createFeedbackApi(newFb).catch((err) => console.warn("Create feedback API failed:", err && err.message ? err.message : err));
+                    window.createFeedbackApi(newFb).catch((err) => console.warn("Create feedback API failed:", err.message));
                 }
                 fbForm.reset();
                 updateFeedbackTimestampPreview();
@@ -2708,9 +2684,6 @@
                     item.pinned = !item.pinned;
                     writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
                     renderFeedback();
-                    if (typeof window.updateFeedbackApi === "function") {
-                        window.updateFeedbackApi(item).catch((err) => console.warn("Pin feedback API failed:", err && err.message ? err.message : err));
-                    }
                     return;
                 }
                 const delFb = e.target.closest("[data-delete-fb]");
@@ -2720,9 +2693,6 @@
                     feedbackItems = feedbackItems.filter((f) => f.id !== targetId);
                     writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
                     renderFeedback();
-                    if (typeof window.deleteFeedbackApi === "function") {
-                        window.deleteFeedbackApi(targetId).catch((err) => console.warn("Delete feedback API failed:", err && err.message ? err.message : err));
-                    }
                     pushNotification("Đã xóa góp ý", "info", true);
                     return;
                 }
@@ -2735,9 +2705,6 @@
                     item.reactions[em] = (item.reactions[em] || 0) + 1;
                     writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
                     renderFeedback();
-                    if (typeof window.updateFeedbackApi === "function") {
-                        window.updateFeedbackApi(item).catch((err) => console.warn("Reaction feedback API failed:", err && err.message ? err.message : err));
-                    }
                     return;
                 }
                 const tog = e.target.closest("[data-toggle-popover]");
@@ -2802,16 +2769,8 @@
     </script>
     <script>
         (() => {
-            const API_BASE_KEY = "slide_free_api_base_url_v1";
+            const API_BASE = "";
             const SESSION_KEY = "slide_free_owner_session_v2";
-
-            function getApiBase() {
-                try {
-                    const saved = (localStorage.getItem(API_BASE_KEY) || "").trim().replace(/\/+$/, "");
-                    if (saved) return saved;
-                } catch (_) {}
-                return (window.location.origin || "").replace(/\/+$/, "");
-            }
 
             function getOwnerToken() {
                 try {
@@ -2840,14 +2799,14 @@
             }
 
             window.fetchDecksApi = async function fetchDecksApi() {
-                const res = await fetch(`${getApiBase()}/api/decks`);
+                const res = await fetch(`${API_BASE}/api/decks`);
                 const data = await res.json();
                 if (!res.ok || data.ok === false) throw new Error(data.error || "GET /api/decks failed");
                 return Array.isArray(data.decks) ? data.decks : [];
             };
 
             window.saveDeckApi = async function saveDeckApi(deck) {
-                const res = await fetch(`${getApiBase()}/api/decks`, {
+                const res = await fetch(`${API_BASE}/api/decks`, {
                     method: "POST",
                     headers: authHeaders(),
                     body: JSON.stringify(deck)
@@ -2858,7 +2817,7 @@
             };
 
             window.deleteDeckApi = async function deleteDeckApi(id) {
-                const res = await fetch(`${getApiBase()}/api/decks/${encodeURIComponent(id)}`, {
+                const res = await fetch(`${API_BASE}/api/decks/${encodeURIComponent(id)}`, {
                     method: "DELETE",
                     headers: authHeaders()
                 });
@@ -2867,14 +2826,14 @@
             };
 
             window.fetchFeedbacksApi = async function fetchFeedbacksApi() {
-                const res = await fetch(`${getApiBase()}/api/feedbacks`);
+                const res = await fetch(`${API_BASE}/api/feedbacks`);
                 const data = await res.json();
                 if (!res.ok || data.ok === false) throw new Error(data.error || "GET /api/feedbacks failed");
                 return Array.isArray(data.feedbacks) ? data.feedbacks : [];
             };
 
             window.createFeedbackApi = async function createFeedbackApi(payload) {
-                const res = await fetch(`${getApiBase()}/api/feedbacks`, {
+                const res = await fetch(`${API_BASE}/api/feedbacks`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(payload)
@@ -2884,29 +2843,8 @@
                 return data.feedback;
             };
 
-            window.updateFeedbackApi = async function updateFeedbackApi(item) {
-                if (!item || !item.id) return null;
-                const res = await fetch(`${getApiBase()}/api/feedbacks/${encodeURIComponent(item.id)}`, {
-                    method: "PATCH",
-                    headers: authHeaders(),
-                    body: JSON.stringify(item)
-                });
-                const data = await res.json();
-                if (!res.ok || data.ok === false) throw new Error(data.error || "PATCH /api/feedbacks failed");
-                return data.feedback;
-            };
-
-            window.deleteFeedbackApi = async function deleteFeedbackApi(id) {
-                const res = await fetch(`${getApiBase()}/api/feedbacks/${encodeURIComponent(id)}`, {
-                    method: "DELETE",
-                    headers: authHeaders()
-                });
-                const data = await res.json();
-                if (!res.ok || data.ok === false) throw new Error(data.error || "DELETE /api/feedbacks failed");
-            };
-
             window.uploadSlideApi = async function uploadSlideApi({ fileName, base64Data, contentType }) {
-                const res = await fetch(`${getApiBase()}/api/upload-slide`, {
+                const res = await fetch(`${API_BASE}/api/upload-slide`, {
                     method: "POST",
                     headers: authHeaders(),
                     body: JSON.stringify({ fileName, base64Data, contentType })
