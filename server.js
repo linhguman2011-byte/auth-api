@@ -17,7 +17,10 @@ const NODE_ENV = process.env.NODE_ENV || 'development';
 const ALLOW_MOCK_OTP =
   NODE_ENV !== 'production' && process.env.ALLOW_MOCK_OTP === 'true';
 
-const AUTH_SECRET = process.env.AUTH_SECRET || 'dev-only-secret-change-me';
+const AUTH_SECRET =
+  process.env.AUTH_SECRET ||
+  process.env.AUTH_TOKEN_SECRET ||
+  'dev-only-secret-change-me';
 const ALLOWED_EMAILS = (process.env.ALLOWED_OWNER_EMAIL || '')
   .split(',')
   .map((e) => e.trim().toLowerCase())
@@ -26,6 +29,7 @@ const ALLOWED_EMAILS = (process.env.ALLOWED_OWNER_EMAIL || '')
 const OTP_TTL_MS = (Number(process.env.OTP_TTL_SECONDS) || 300) * 1000;
 const OTP_MAX_ATTEMPTS = Number(process.env.OTP_MAX_ATTEMPTS) || 5;
 const OTP_COOLDOWN_MS = (Number(process.env.OTP_COOLDOWN_SECONDS) || 60) * 1000;
+const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
 const RESEND_API_KEY = (process.env.RESEND_API_KEY || '').trim();
 const MAIL_FROM = (process.env.MAIL_FROM || 'onboarding@resend.dev').trim();
@@ -108,10 +112,19 @@ function verifyToken(token) {
   if (sig.length !== expected.length) return null;
   if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
   try {
-    return JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
+    const payload = JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
+    if (!payload?.exp || Date.now() > payload.exp) return null;
+    return payload;
   } catch {
     return null;
   }
+}
+
+function createOwnerSession(email) {
+  const expiresAt = Date.now() + SESSION_TTL_MS;
+  const token = signToken({ email, role: 'owner', exp: expiresAt });
+  sessions.set(token, { email, expiresAt });
+  return { token, expiresAt };
 }
 
 function requireAuth(req, res, next) {
@@ -212,7 +225,16 @@ app.post('/api/auth/verify-otp', (req, res) => {
   }
 
   record.verifiedUntil = Date.now() + 10 * 60 * 1000;
-  return res.json({ ok: true, verified: true });
+  const { token, expiresAt } = createOwnerSession(email);
+  otpStore.delete(email);
+
+  return res.json({
+    ok: true,
+    verified: true,
+    token,
+    email,
+    expiresAt,
+  });
 });
 
 app.post('/api/auth/login', (req, res) => {
@@ -226,9 +248,7 @@ app.post('/api/auth/login', (req, res) => {
     return res.status(401).json({ ok: false, error: 'OTP verification required first' });
   }
 
-  const expiresAt = Date.now() + 24 * 60 * 60 * 1000;
-  const token = signToken({ email, role: 'owner', exp: expiresAt });
-  sessions.set(token, { email, expiresAt });
+  const { token, expiresAt } = createOwnerSession(email);
   otpStore.delete(email);
 
   return res.json({ ok: true, token, email, expiresAt });
