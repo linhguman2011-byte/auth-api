@@ -1461,7 +1461,7 @@
             }
 
             let decks = Array.isArray(readJsonStorage(STORAGE_DECKS_KEY, DEFAULT_DECKS)) ? readJsonStorage(STORAGE_DECKS_KEY, DEFAULT_DECKS) : DEFAULT_DECKS.slice();
-            let trashDecks = Array.isArray(readJsonStorage(STORAGE_TRASH_KEY, [])) ? readJsonStorage(STORAGE_TRASH_KEY, []) : [];
+            let trashDecks = [];
             let feedbackItems = Array.isArray(readJsonStorage(STORAGE_FB_KEY, DEFAULT_FEEDBACK)) ? readJsonStorage(STORAGE_FB_KEY, DEFAULT_FEEDBACK) : DEFAULT_FEEDBACK.slice();
             let notifications = Array.isArray(readJsonStorage(STORAGE_NOTIF_KEY, [])) ? readJsonStorage(STORAGE_NOTIF_KEY, []) : [];
             let ownerSession = loadOwnerSession();
@@ -2743,7 +2743,7 @@
                 .then(([d, t, f, n, s]) => {
                     let changed = false;
                     if (Array.isArray(d)) { decks = d; changed = true; }
-                    if (Array.isArray(t)) { trashDecks = t; changed = true; }
+
                     if (Array.isArray(f)) { feedbackItems = f; changed = true; }
                     if (Array.isArray(n)) { notifications = n.slice(0, MAX_NOTIFICATIONS); changed = true; }
                     if (isValidOwnerSession(s)) { ownerSession = s; changed = true; }
