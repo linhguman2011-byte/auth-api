@@ -400,7 +400,25 @@ app.patch('/api/decks/:id', requireAuth, async (req, res) => {
 
   return res.json({ ok: true, deck: data });
 });
+app.get('/api/decks/trash', requireAuth, async (req, res) => {
+  if (!requireSupabase(res)) return;
+  try {
+    const { data, error } = await supabase
+      .from('decks')
+      .select('*')
+      .not('deleted_at', 'is', null)
+      .order('deleted_at', { ascending: false });
 
+    if (error) {
+      console.error('GET /api/decks/trash failed:', error);
+      return res.status(500).json({ ok: false, error: error.message });
+    }
+    return res.json({ ok: true, decks: data || [] });
+  } catch (err) {
+    console.error('GET /api/decks/trash exception:', err);
+    return res.status(500).json({ ok: false, error: 'Failed to load trash' });
+  }
+});
 // Xóa vĩnh viễn
 app.delete('/api/decks/:id', requireAuth, async (req, res) => {
   if (!requireSupabase(res)) return;
