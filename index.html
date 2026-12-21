@@ -29,7 +29,6 @@
             --shadow: 0 8px 24px rgba(31, 36, 33, 0.06);
             --shadow-hover: 0 14px 32px rgba(31, 36, 33, 0.12);
             --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-            --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
         }
 
         :root[data-theme="dark"] {
@@ -99,16 +98,6 @@
             from { opacity: 0; transform: translate3d(0, 12px, 0); }
             to { opacity: 1; transform: translate3d(0, 0, 0); }
         }
-
-        @keyframes softShake {
-            0%, 100% { transform: translate3d(0, 0, 0); }
-            20% { transform: translate3d(-6px, 0, 0); }
-            40% { transform: translate3d(6px, 0, 0); }
-            60% { transform: translate3d(-4px, 0, 0); }
-            80% { transform: translate3d(4px, 0, 0); }
-        }
-
-        .btn-shake { animation: softShake 0.45s var(--ease-out); }
 
         .container {
             max-width: 1120px;
@@ -406,7 +395,6 @@
             cursor: pointer;
         }
         .nav-tab.active { background: var(--accent-soft); color: var(--accent-hover); border-color: rgba(29, 92, 74, 0.22); }
-        .tab-panel-anim { animation: viewEnter 0.32s var(--ease-out) both; }
 
         /* Toolbar & bộ lọc chip */
         .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 18px; }
@@ -890,7 +878,7 @@
                         </div>
                     </div>
 
-                    <button type="button" class="btn btn-sm" id="ownerAuthBtn">Đăng nhập Chủ web</button>
+                    <button type="button" class="btn btn-sm" id="ownerAuthBtn">Chủ web</button>
 
                     <button type="button" class="btn owner-only-section" id="openTrashBtn" hidden aria-label="Thùng rác" title="Thùng rác">
                         <span>Thùng rác</span>
@@ -962,6 +950,7 @@
                             <div class="filter-popover" id="lengthPopover" role="listbox"></div>
                         </div>
 
+                        <button type="button" class="btn btn-primary btn-sm owner-only-section" id="ownerAddDeckBtn" hidden>+ Thêm bài thuyết trình</button>
                         <button type="button" class="filter-reset-chip" id="resetFiltersBtn" hidden>× Đặt lại</button>
                     </div>
 
@@ -1284,7 +1273,6 @@
 
             /**
              * Định dạng thời gian đầy đủ theo chuẩn Việt Nam: HH:mm DD/MM/YYYY
-             * Hỗ trợ Date, ISO string, timestamp số hoặc fallback về thời điểm hiện tại.
              */
             function formatFullDateTime(input) {
                 let date;
@@ -1294,7 +1282,6 @@
                     date = new Date(input);
                 } else if (typeof input === "string" && input.trim()) {
                     const trimmed = input.trim();
-                    // Hỗ trợ chuỗi đã có định dạng HH:mm DD/MM/YYYY
                     if (/^\d{2}:\d{2}\s+\d{2}\/\d{2}\/\d{4}$/.test(trimmed)) {
                         return trimmed;
                     }
@@ -1326,7 +1313,7 @@
                         return `${map.hour}:${map.minute} ${map.day}/${map.month}/${map.year}`;
                     }
                 } catch (_) {
-                    // Fallback thủ công nếu môi trường không hỗ trợ formatToParts
+                    // Fallback thủ công
                 }
 
                 const pad = (n) => String(n).padStart(2, "0");
@@ -1449,7 +1436,6 @@
             let currentPage = 1;
             let activeViewerDeck = null;
             let activeSlideIndex = 0;
-            let lastPinnedId = null;
             let toastTimer = null;
             let noLinkTimer = null;
 
@@ -1601,7 +1587,7 @@
                     badge.textContent = verified ? "Chủ web" : "Chế độ: Khách";
                     badge.classList.toggle("owner", verified);
                 }
-                if (authBtn) authBtn.textContent = verified ? "Khóa quyền Chủ web" : "Đăng nhập Chủ web";
+                if (authBtn) authBtn.textContent = verified ? "Khóa quyền Chủ web" : "Chủ web";
 
                 document.querySelectorAll(".owner-only-section").forEach((el) => {
                     el.hidden = !verified;
@@ -1665,6 +1651,17 @@
                 return false;
             }
 
+            function openAddDeckModalForCreate() {
+                if (!requireOwner("thêm bài thuyết trình")) return;
+                const titleEl = byId("addDeckTitle");
+                const editIdEl = byId("editingDeckIdInput");
+                const formEl = byId("addDeckForm");
+                if (titleEl) titleEl.textContent = "Thêm bài thuyết trình mới";
+                if (editIdEl) editIdEl.value = "";
+                if (formEl) formEl.reset();
+                openModal("addDeckModal");
+            }
+
             function showPage(page) {
                 const shell = byId("libraryShell");
                 const viewer = byId("viewerPage");
@@ -1678,7 +1675,9 @@
                 if (!requireOwner("mở Thùng rác")) return;
                 showPage("trash");
                 renderTrash();
-                if (window.location.hash !== "#trash") history.replaceState(null, "", "#trash");
+                if (window.location.hash !== "#trash") {
+                    try { history.replaceState(null, "", "#trash"); } catch (_) {}
+                }
             }
 
             /* Render Library */
@@ -1829,7 +1828,6 @@
                         </article>
                     `;
                 }).join("");
-                lastPinnedId = null;
             }
 
             /* Viewer */
@@ -2101,13 +2099,9 @@
                 }
             });
 
-            const openAddDeckBtn = byId("openAddDeckBtn");
-            if (openAddDeckBtn) openAddDeckBtn.addEventListener("click", () => {
-                if (!requireOwner("thêm bài thuyết trình")) return;
-                byId("addDeckTitle").textContent = "Thêm bài thuyết trình mới";
-                byId("editingDeckIdInput").value = "";
-                byId("addDeckForm").reset();
-                openModal("addDeckModal");
+            ["openAddDeckBtn", "ownerAddDeckBtn"].forEach((id) => {
+                const b = byId(id);
+                if (b) b.addEventListener("click", openAddDeckModalForCreate);
             });
             ["closeAddDeckBtn", "cancelAddDeckBtn"].forEach((id) => {
                 const b = byId(id);
@@ -2152,7 +2146,7 @@
             const openTrashBtn = byId("openTrashBtn");
             if (openTrashBtn) openTrashBtn.addEventListener("click", openTrashPage);
             const backFromTrashBtn = byId("backFromTrashBtn");
-            if (backFromTrashBtn) backFromTrashBtn.addEventListener("click", () => { showPage("library"); history.replaceState(null, "", "#"); });
+            if (backFromTrashBtn) backFromTrashBtn.addEventListener("click", () => { showPage("library"); try { history.replaceState(null, "", "#"); } catch (_) {} });
 
             const restoreAllTrashBtn = byId("restoreAllTrashBtn");
             if (restoreAllTrashBtn) restoreAllTrashBtn.addEventListener("click", () => {
@@ -2479,7 +2473,6 @@
                     const item = feedbackItems.find((f) => f.id === pin.getAttribute("data-toggle-pin"));
                     if (!item) return;
                     item.pinned = !item.pinned;
-                    lastPinnedId = item.id;
                     writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
                     renderFeedback();
                     return;
