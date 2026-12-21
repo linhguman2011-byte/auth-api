@@ -2867,11 +2867,7 @@
       } catch (_) {}
     }
 
-    const token =
-      localStorage.getItem("auth_token") ||
-      sessionToken ||
-      "";
-
+    const token = localStorage.getItem("auth_token") || sessionToken || "";
     const headers = {};
     if (typeof authHeaders === "function") {
       Object.assign(headers, authHeaders());
@@ -2880,23 +2876,10 @@
       headers.Authorization = token.startsWith("Bearer ") ? token : `Bearer ${token}`;
     }
 
-    const paintBadge = (count) => {
-      const trashBtn = Array.from(document.querySelectorAll("button, a")).find(
-        (el) => el.textContent && el.textContent.includes("Thùng rác")
-      );
-      if (!trashBtn) return;
-      let badge = trashBtn.querySelector("[data-trash-badge]");
-      if (!badge && count > 0) {
-        badge = document.createElement("span");
-        badge.setAttribute("data-trash-badge", "1");
-        badge.style.cssText =
-          "margin-left:6px;padding:1px 6px;border-radius:999px;font-size:12px;background:#ef4444;color:#fff;";
-        trashBtn.appendChild(badge);
-      }
-      if (badge) {
-        badge.textContent = count > 0 ? String(count) : "";
-        badge.style.display = count > 0 ? "inline-block" : "none";
-      }
+    const clearFakeBadge = () => {
+      document
+        .querySelectorAll("[data-trash-badge]")
+        .forEach((el) => el.remove());
     };
 
     try {
@@ -2906,15 +2889,11 @@
         headers
       });
 
+      clearFakeBadge();
+
       if (!res.ok) {
-        let cachedTrash = [];
-        try {
-          cachedTrash = JSON.parse(localStorage.getItem("slide_free_trash_v1") || "[]");
-        } catch (_) {}
-        if (Array.isArray(cachedTrash)) {
-          if (typeof trashDecks !== "undefined") trashDecks = cachedTrash;
-          paintBadge(cachedTrash.length);
-        }
+        if (typeof trashDecks !== "undefined") trashDecks = [];
+        if (typeof updateTrashBadge === "function") updateTrashBadge();
         return;
       }
 
@@ -2926,7 +2905,6 @@
       localStorage.setItem("slide_free_trash_v1", JSON.stringify(list));
       if (typeof trashDecks !== "undefined") trashDecks = list;
       if (typeof updateTrashBadge === "function") updateTrashBadge();
-      paintBadge(list.length);
 
       if (typeof renderTrash === "function" && location.hash === "#trash") {
         renderTrash();
@@ -2934,15 +2912,10 @@
 
       window.dispatchEvent(new CustomEvent("trash:synced", { detail: list }));
     } catch (err) {
+      clearFakeBadge();
       console.warn("syncTrashFromServer:", err);
     }
   };
-
-  window.addEventListener("hashchange", () => {
-    if (location.hash === "#trash" && typeof window.syncTrashFromServer === "function") {
-      window.syncTrashFromServer();
-    }
-  });
 
   window.syncTrashFromServer();
         })();
