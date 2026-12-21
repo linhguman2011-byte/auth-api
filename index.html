@@ -2853,6 +2853,22 @@
                 if (!res.ok || data.ok === false) throw new Error(data.error || "POST /api/upload-slide failed");
                 return data.url;
             };
+        window.syncTrashFromServer = async function syncTrashFromServer() {
+  if (typeof API_BASE === "undefined" || !API_BASE) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/decks/trash`, {
+      headers: typeof authHeaders === "function" ? authHeaders() : {}
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    const list = Array.isArray(data)
+      ? data
+      : (data && (data.decks || data.items || data.data)) || [];
+    if (typeof trashDecks !== "undefined") trashDecks = list;
+    if (typeof updateTrashBadge === "function") updateTrashBadge();
+  } catch (_) {}
+};
+window.syncTrashFromServer();
         })();
     </script>
 </body>
