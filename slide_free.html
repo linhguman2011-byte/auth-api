@@ -1,0 +1,3328 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Slide Free</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        /* =========================================================
+           Biến màu & giao diện nền ấm kiểu giấy/tài liệu
+           ========================================================= */
+        :root {
+            --bg: #f6f3ec;
+            --surface: #ffffff;
+            --surface-2: #fbf9f5;
+            --ink: #1f2421;
+            --ink-2: #434c46;
+            --muted: #6c7570;
+            --border: #dfd9ce;
+            --accent: #1d5c4a;
+            --accent-hover: #154537;
+            --accent-soft: rgba(29, 92, 74, 0.11);
+            --danger: #b42318;
+            --danger-soft: rgba(180, 35, 24, 0.1);
+            --shadow: 0 8px 24px rgba(31, 36, 33, 0.06);
+            --shadow-hover: 0 14px 32px rgba(31, 36, 33, 0.12);
+            --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+            --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        :root[data-theme="dark"] {
+            --bg: #141715;
+            --surface: #1c201d;
+            --surface-2: #232824;
+            --ink: #eef1ee;
+            --ink-2: #c5cdc6;
+            --muted: #929c94;
+            --border: #313833;
+            --accent: #469e82;
+            --accent-hover: #58b597;
+            --accent-soft: rgba(70, 158, 130, 0.16);
+            --danger: #f97066;
+            --danger-soft: rgba(249, 112, 102, 0.15);
+            --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+            --shadow-hover: 0 16px 38px rgba(0, 0, 0, 0.48);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                --bg: #141715;
+                --surface: #1c201d;
+                --surface-2: #232824;
+                --ink: #eef1ee;
+                --ink-2: #c5cdc6;
+                --muted: #929c94;
+                --border: #313833;
+                --accent: #469e82;
+                --accent-hover: #58b597;
+                --accent-soft: rgba(70, 158, 130, 0.16);
+                --danger: #f97066;
+                --danger-soft: rgba(249, 112, 102, 0.15);
+                --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+                --shadow-hover: 0 16px 38px rgba(0, 0, 0, 0.48);
+            }
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            transition: background-color 0.28s var(--ease-out), color 0.28s var(--ease-out);
+        }
+
+        @keyframes fadeUpIn {
+            from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.985); }
+            to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+        }
+
+        @keyframes viewEnter {
+            from { opacity: 0; transform: translate3d(0, 12px, 0); }
+            to { opacity: 1; transform: translate3d(0, 0, 0); }
+        }
+
+        @keyframes softShake {
+            0%, 100% { transform: translate3d(0, 0, 0); }
+            20% { transform: translate3d(-6px, 0, 0); }
+            40% { transform: translate3d(6px, 0, 0); }
+            60% { transform: translate3d(-4px, 0, 0); }
+            80% { transform: translate3d(4px, 0, 0); }
+        }
+
+        .btn-shake { animation: softShake 0.45s var(--ease-out); }
+
+        .container {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 24px 24px 72px;
+        }
+
+        #runtimeErrorBanner {
+            display: none;
+            margin-bottom: 16px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: 1px solid rgba(180, 35, 24, 0.35);
+            background: var(--danger-soft);
+            color: var(--danger);
+            font-size: 0.86rem;
+            font-weight: 600;
+        }
+
+        /* Thanh tiêu đề */
+        .topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 18px 24px;
+            border-radius: 14px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+
+        .brand h1 {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.015em;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: var(--accent);
+            color: #ffffff;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(29, 92, 74, 0.22);
+        }
+
+        .brand p { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
+
+        .topbar-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-left: auto;
+        }
+
+        .role-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+            color: var(--ink-2);
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        .role-badge.owner {
+            border-color: rgba(29, 92, 74, 0.35);
+            background: var(--accent-soft);
+            color: var(--accent-hover);
+        }
+
+        /* Ô thông báo nhỏ ở header */
+        .notice-wrap { position: relative; }
+
+        .notice-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: var(--accent);
+            display: inline-block;
+        }
+
+        .notice-popover {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            width: min(320px, 86vw);
+            padding: 14px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            box-shadow: var(--shadow-hover);
+            z-index: 90;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translate3d(0, -6px, 0) scale(0.97);
+            transform-origin: top right;
+            transition: opacity 0.18s var(--ease-out), transform 0.22s var(--ease-out), visibility 0.18s var(--ease-out);
+        }
+
+        .notice-popover.open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transform: translate3d(0, 0, 0) scale(1);
+        }
+
+        .notice-popover-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 0.88rem;
+            font-weight: 700;
+        }
+
+        .notice-popover-body {
+            margin: 0 0 12px;
+            font-size: 0.82rem;
+            color: var(--ink-2);
+            line-height: 1.5;
+        }
+
+        .notice-popover-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        /* Khung xác thực Gmail + OTP */
+        .otp-row { display: flex; gap: 8px; align-items: stretch; }
+        .otp-row input { flex: 1 1 auto; }
+        .otp-status-box {
+            margin-top: 8px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px dashed var(--border);
+            background: var(--surface-2);
+            font-size: 0.82rem;
+            color: var(--ink-2);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .otp-code-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: var(--accent-hover);
+            font-weight: 700;
+            letter-spacing: 0.08em;
+        }
+        .auth-demo-note {
+            margin-top: 14px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 0.78rem;
+            line-height: 1.45;
+        }
+
+        .owner-locked { opacity: 0.56; }
+        .owner-hint { margin: 8px 0 0; font-size: 0.8rem; color: var(--muted); }
+
+        .theme-toggle-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--ink);
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.18s var(--ease-out), border-color 0.18s var(--ease-out), transform 0.16s var(--ease-out);
+        }
+
+        @media (hover: hover) {
+            .theme-toggle-btn:hover { background: var(--surface-2); border-color: var(--accent); transform: translate3d(0, -1px, 0); }
+        }
+        .theme-toggle-btn:active { transform: scale(0.96); }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 18px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--ink);
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transform: translate3d(0, 0, 0);
+            will-change: transform;
+            transition: background 0.18s var(--ease-out), border-color 0.18s var(--ease-out), transform 0.16s var(--ease-out);
+        }
+
+        @media (hover: hover) {
+            .btn:hover { background: var(--surface-2); transform: translate3d(0, -1px, 0); }
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+        .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+        @media (hover: hover) {
+            .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+        }
+
+        .btn-danger { color: var(--danger); border-color: rgba(180, 35, 24, 0.28); background: var(--danger-soft); }
+        .btn-sm { padding: 7px 14px; font-size: 0.82rem; border-radius: 8px; }
+
+        /* Tab điều hướng */
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 18px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .nav-tab {
+            padding: 9px 18px;
+            border-radius: 10px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--ink-2);
+            font-weight: 600;
+            font-size: 0.92rem;
+            cursor: pointer;
+            transition: background 0.18s var(--ease-out), color 0.18s var(--ease-out);
+        }
+
+        .nav-tab.active { background: var(--accent-soft); color: var(--accent-hover); border-color: rgba(29, 92, 74, 0.22); }
+        .tab-panel-anim { animation: viewEnter 0.32s var(--ease-out) both; }
+
+        /* Thanh tìm kiếm & phân loại */
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+        }
+
+        .search-input {
+            flex: 1 1 260px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--ink);
+            font-size: 0.92rem;
+        }
+
+        /* Khung chip bộ lọc trung tính */
+        .filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .filter-chip-wrap { position: relative; }
+
+        .filter-chip {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 13px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--ink);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: none;
+            transition: transform 0.2s var(--ease-out), border-color 0.2s var(--ease-out), background 0.2s var(--ease-out);
+        }
+
+        @media (hover: hover) {
+            .filter-chip:hover { transform: translate3d(0, -1px, 0); background: var(--surface-2); border-color: var(--muted); }
+        }
+        .filter-chip:active,
+        .filter-chip[aria-expanded="true"],
+        .filter-chip.is-active {
+            transform: none;
+            border-color: var(--border);
+            background: var(--surface);
+            color: var(--ink);
+            box-shadow: none;
+        }
+
+        .filter-chip-icon, .filter-chip-caret { display: inline-flex; color: var(--muted); transition: transform 0.22s var(--ease-out); }
+        .filter-chip-label { color: var(--muted); font-weight: 600; }
+        .filter-chip-value {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--ink-2);
+            font-size: 0.78rem;
+            font-weight: 600;
+            max-width: 128px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .filter-chip[aria-expanded="true"] .filter-chip-caret { transform: rotate(180deg); }
+
+        .filter-popover {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            min-width: 220px;
+            max-height: 290px;
+            overflow: auto;
+            padding: 6px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            box-shadow: var(--shadow-hover);
+            z-index: 70;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translate3d(0, -6px, 0) scale(0.97);
+            transform-origin: top left;
+            transition: opacity 0.18s var(--ease-out), transform 0.22s var(--ease-out), visibility 0.18s var(--ease-out);
+        }
+        .filter-popover.open { opacity: 1; visibility: visible; pointer-events: auto; transform: translate3d(0, 0, 0) scale(1); }
+
+        .filter-option {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+            padding: 8px 11px;
+            border: 0;
+            border-radius: 10px;
+            background: transparent;
+            color: var(--ink-2);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+        }
+        .filter-option:hover { background: var(--surface-2); color: var(--ink); }
+        .filter-option.selected { background: var(--surface-2); color: var(--ink); font-weight: 700; }
+
+        .filter-reset-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            border: 1px dashed var(--border);
+            background: transparent;
+            color: var(--muted);
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .filter-reset-chip:hover { border-color: var(--muted); color: var(--ink); background: var(--surface-2); }
+
+        /* Lưới thẻ bài thuyết trình */
+        .deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+
+        .deck-card {
+            display: flex;
+            flex-direction: column;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            animation: fadeUpIn 0.42s var(--ease-out) both;
+            animation-delay: calc(var(--stagger, 0) * 55ms);
+            transition: transform 0.28s var(--ease-out), border-color 0.24s var(--ease-out), box-shadow 0.28s var(--ease-out);
+        }
+
+        @media (hover: hover) {
+            .deck-card:hover { transform: translate3d(0, -4px, 0); border-color: rgba(29, 92, 74, 0.38); box-shadow: var(--shadow-hover); }
+            .deck-card:hover .deck-thumb img { transform: scale(1.03); }
+        }
+
+        .deck-thumb { aspect-ratio: 16 / 9; background: var(--surface-2); border-bottom: 1px solid var(--border); overflow: hidden; }
+        .deck-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.45s var(--ease-out); }
+        .deck-body { padding: 20px 22px 16px; flex: 1; }
+        .deck-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+        .badge-source {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 11px;
+            border-radius: 6px;
+            background: var(--accent-soft);
+            color: var(--accent-hover);
+            font-size: 0.75rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .badge-count { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+        .deck-title { margin: 0 0 8px; font-size: 1.06rem; font-weight: 700; line-height: 1.38; overflow-wrap: anywhere; }
+        .deck-desc { margin: 0; font-size: 0.88rem; color: var(--ink-2); line-height: 1.55; overflow-wrap: anywhere; }
+        .deck-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 22px 18px;
+            border-top: 1px solid var(--border);
+            background: var(--surface-2);
+        }
+
+        /* Phân trang thư viện */
+        .pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 22px; }
+        .page-btn {
+            min-width: 38px;
+            height: 38px;
+            padding: 0 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--ink);
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .page-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .page-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        /* Panel & Hộp thư góp ý */
+        .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px 26px; box-shadow: var(--shadow); }
+        .field { margin-bottom: 16px; }
+        .field label { display: block; font-size: 0.86rem; font-weight: 600; margin-bottom: 6px; color: var(--ink-2); }
+        .field input, .field textarea, .field select {
+            width: 100%;
+            padding: 12px 15px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--ink);
+            font-size: 0.92rem;
+            font-family: inherit;
+        }
+        .field textarea { min-height: 96px; resize: vertical; }
+
+        .feedback-type-picker { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+        .feedback-type-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 9px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--ink-2);
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .feedback-type-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+        .feedback-type-btn.active[data-type="suggestion"] { background: rgba(217, 119, 6, 0.14); border-color: rgba(217, 119, 6, 0.55); color: #b45309; }
+        :root[data-theme="dark"] .feedback-type-btn.active[data-type="suggestion"] { color: #fbbf24; }
+        .feedback-type-btn.active[data-type="comment"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-hover); }
+
+        .feedback-item {
+            padding: 18px 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+            margin-bottom: 14px;
+            animation: fadeUpIn 0.38s var(--ease-out) both;
+            animation-delay: calc(var(--stagger, 0) * 50ms);
+        }
+        .feedback-item.is-pinned {
+            border-color: rgba(29, 92, 74, 0.38);
+            border-left: 3px solid var(--accent);
+            background: linear-gradient(90deg, var(--accent-soft) 0%, var(--surface-2) 48%);
+        }
+        @keyframes pinCardPop { 0% { transform: scale(1); } 40% { transform: scale(1.018); } 100% { transform: scale(1); } }
+        .feedback-item.pin-pop { animation: pinCardPop 0.36s var(--ease-spring); }
+
+        .feedback-meta { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; }
+        .feedback-meta-left { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .feedback-meta-right { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+        .feedback-tag { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; border: 1px solid var(--border); }
+        .feedback-tag svg { width: 13px; height: 13px; flex-shrink: 0; }
+        .feedback-tag.suggestion { background: rgba(217, 119, 6, 0.14); border-color: rgba(217, 119, 6, 0.35); color: #b45309; }
+        :root[data-theme="dark"] .feedback-tag.suggestion { color: #fbbf24; }
+        .feedback-tag.comment { background: var(--accent-soft); border-color: rgba(29, 92, 74, 0.28); color: var(--accent-hover); }
+
+        .feedback-pin-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            border: 1px solid rgba(29, 92, 74, 0.28);
+            color: var(--accent-hover);
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+        .feedback-pin-badge svg { width: 11px; height: 11px; flex-shrink: 0; }
+
+        .feedback-pin-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--ink-2);
+            font-size: 0.76rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .feedback-pin-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+        .feedback-pin-btn.active { border-color: var(--accent); background: var(--accent); color: #ffffff; }
+
+        .feedback-text { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+        .reaction-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; position: relative; }
+        .reaction-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--ink);
+            font-size: 0.82rem;
+            cursor: pointer;
+        }
+        .reaction-chip.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-hover); font-weight: 700; }
+        @keyframes reactionPop { 0% { transform: scale(1); } 45% { transform: scale(1.22); } 100% { transform: scale(1); } }
+        .reaction-chip.pop { animation: reactionPop 0.32s var(--ease-spring); }
+
+        .reaction-popover {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            padding: 0 10px;
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            pointer-events: none;
+            border-radius: 12px;
+            border: 1px solid transparent;
+            background: var(--surface);
+            box-shadow: var(--shadow);
+            margin-top: 0;
+            transform: translate3d(0, -6px, 0) scale(0.95);
+            transform-origin: top left;
+            transition: opacity 0.22s var(--ease-out), transform 0.26s var(--ease-spring), max-height 0.26s var(--ease-out), padding 0.22s var(--ease-out), margin-top 0.22s var(--ease-out);
+        }
+        .reaction-popover.open {
+            padding: 8px 10px;
+            max-height: 160px;
+            opacity: 1;
+            pointer-events: auto;
+            border-color: var(--border);
+            margin-top: 8px;
+            transform: translate3d(0, 0, 0) scale(1);
+        }
+
+        .emoji-pick-btn { border: 1px solid transparent; background: var(--surface-2); border-radius: 8px; padding: 6px 9px; font-size: 1.05rem; cursor: pointer; user-select: none; }
+        .reaction-more-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px 13px;
+            border-radius: 999px;
+            border: 1px solid var(--accent);
+            background: var(--accent-soft);
+            color: var(--accent-hover);
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* Modal, Overlay, Lightbox */
+        .modal-backdrop, .nolink-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 19, 17, 0.58);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.26s var(--ease-out), visibility 0.26s var(--ease-out);
+        }
+        .modal-backdrop.open, .nolink-overlay.open { opacity: 1; visibility: visible; pointer-events: auto; }
+
+        .modal-card {
+            width: min(960px, 100%);
+            max-height: 92vh;
+            overflow: auto;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px 26px;
+            box-shadow: 0 22px 54px rgba(0, 0, 0, 0.35);
+            transform: translate3d(0, 18px, 0) scale(0.95);
+            opacity: 0;
+            transition: transform 0.34s var(--ease-spring), opacity 0.24s var(--ease-out);
+        }
+        .modal-backdrop.open .modal-card { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
+        .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+        .modal-head h2 { margin: 0; font-size: 1.12rem; }
+
+        .nolink-overlay { z-index: 250; }
+        .nolink-card {
+            width: min(390px, 92vw);
+            padding: 26px 24px 22px;
+            border-radius: 18px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--ink);
+            text-align: center;
+            box-shadow: 0 22px 54px rgba(0, 0, 0, 0.28);
+            transform: translate3d(0, 14px, 0) scale(0.9);
+            opacity: 0;
+            transition: transform 0.34s var(--ease-spring), opacity 0.24s var(--ease-out);
+        }
+        .nolink-overlay.open .nolink-card { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
+        .nolink-overlay.open .nolink-icon { animation: softShake 0.52s var(--ease-out) 0.12s; }
+        .nolink-icon {
+            width: 54px;
+            height: 54px;
+            margin: 0 auto 14px;
+            border-radius: 16px;
+            background: var(--danger-soft);
+            color: var(--danger);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .nolink-card h3 { margin: 0 0 8px; font-size: 1.08rem; font-weight: 700; }
+        .nolink-card p { margin: 0 0 18px; font-size: 0.88rem; color: var(--muted); }
+
+        .lightbox {
+            position: fixed;
+            inset: 0;
+            background: rgba(8, 10, 9, 0.88);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 200;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.26s var(--ease-out), visibility 0.26s var(--ease-out);
+        }
+        .lightbox.open { opacity: 1; visibility: visible; pointer-events: auto; }
+        .lightbox img {
+            max-width: 96vw;
+            max-height: 88vh;
+            object-fit: contain;
+            border-radius: 10px;
+            transform: scale(0.92);
+            opacity: 0;
+            transition: transform 0.34s var(--ease-spring), opacity 0.24s var(--ease-out);
+        }
+        .lightbox.open img { transform: scale(1); opacity: 1; }
+
+        .status-toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 11px 18px;
+            border-radius: 12px;
+            background: rgba(31, 36, 33, 0.9);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            color: #f6f3ec;
+            font-size: 0.86rem;
+            font-weight: 600;
+            opacity: 0;
+            pointer-events: none;
+            transform: translate3d(0, 14px, 0) scale(0.96);
+            transition: opacity 0.24s var(--ease-out), transform 0.3s var(--ease-spring);
+            z-index: 300;
+        }
+        :root[data-theme="dark"] .status-toast { background: rgba(238, 241, 238, 0.92); color: #141715; }
+        .status-toast.show { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+
+        /* Viewer, Trash, Download pages */
+        .viewer-page, .trash-page, .download-page { display: none; min-height: calc(100vh - 96px); }
+        .viewer-page.active, .trash-page.active, .download-page.active { display: block; animation: viewEnter 0.34s var(--ease-out) both; }
+
+        .viewer-topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 16px 22px;
+            border-radius: 14px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+        .viewer-meta { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .viewer-meta h2 { margin: 0; font-size: 1.15rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .viewer-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; position: relative; }
+
+        .link-menu {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 50px;
+            min-width: 215px;
+            padding: 6px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            z-index: 60;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translate3d(0, -8px, 0) scale(0.95);
+            transform-origin: top right;
+            transition: opacity 0.2s var(--ease-out), transform 0.26s var(--ease-spring), visibility 0.2s var(--ease-out);
+        }
+        .link-menu.open { opacity: 1; visibility: visible; pointer-events: auto; transform: translate3d(0, 0, 0) scale(1); }
+        .link-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 8px;
+            border: 0;
+            background: transparent;
+            color: var(--ink);
+            font-size: 0.86rem;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .link-menu-item:hover { background: var(--surface-2); }
+
+        .viewer-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; box-shadow: var(--shadow); }
+        .viewer-stage { aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: var(--surface-2); margin-bottom: 14px; cursor: zoom-in; position: relative; }
+        .viewer-stage img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+        @keyframes slideInNext { from { opacity: 0.12; transform: translate3d(38px, 0, 0) scale(0.985); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+        @keyframes slideInPrev { from { opacity: 0.12; transform: translate3d(-38px, 0, 0) scale(0.985); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+        .viewer-stage img.slide-anim-next { animation: slideInNext 0.34s var(--ease-out) both; }
+        .viewer-stage img.slide-anim-prev { animation: slideInPrev 0.34s var(--ease-out) both; }
+
+        .slide-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-top: 12px; }
+        .slide-thumb-btn { padding: 4px; border-radius: 8px; border: 2px solid var(--border); background: var(--surface-2); cursor: pointer; text-align: center; font-size: 0.74rem; color: var(--ink-2); }
+        .slide-thumb-btn.active { border-color: var(--accent); color: var(--accent-hover); font-weight: 700; }
+        .slide-thumb-btn img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 5px; display: block; margin-bottom: 4px; }
+
+        .slide-manager { margin-top: 20px; padding: 18px 20px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); }
+        .slide-manager-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+        .slide-manager-head h3 { margin: 0; font-size: 0.98rem; font-weight: 700; }
+        .slide-manager-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .slide-dropzone {
+            margin-bottom: 14px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            border: 2px dashed var(--border);
+            background: var(--surface);
+            color: var(--muted);
+            text-align: center;
+            font-size: 0.78rem;
+            line-height: 1.45;
+            cursor: pointer;
+        }
+        .slide-dropzone.dragover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-hover); }
+        .slide-manage-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+        .slide-manage-card { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+        .slide-manage-card.is-current { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+        .slide-manage-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); display: block; }
+        .slide-manage-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+        .slide-manage-label { font-size: 0.82rem; font-weight: 700; color: var(--ink-2); }
+        .slide-manage-btns { display: flex; gap: 4px; }
+
+        .trash-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: var(--accent-hover);
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .trash-empty { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 40px 24px; text-align: center; color: var(--muted); box-shadow: var(--shadow); }
+
+        .download-hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; align-items: center; margin-bottom: 20px; }
+        .download-cover { aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: var(--surface-2); }
+        .download-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .download-link-box { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+        .download-link-input { flex: 1 1 220px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); font-size: 0.86rem; }
+        .download-slide-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 14px; }
+        .download-slide-card {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: var(--surface-2);
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            animation: fadeUpIn 0.38s var(--ease-out) both;
+            animation-delay: calc(var(--stagger, 0) * 40ms);
+        }
+        .download-slide-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); display: block; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
+
+        @media (max-width: 780px) {
+            .download-hero { grid-template-columns: 1fr; }
+            .container { padding: 16px 16px 64px; }
+            .topbar, .panel, .viewer-panel, .modal-card { padding: 18px; }
+            .viewer-meta h2 { white-space: normal; }
+            .otp-row { flex-direction: column; }
+        }
+
+        @media (min-width: 781px) {
+            .container { max-width: 1320px; }
+            .deck-grid { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 22px; }
+            .deck-body { padding: 24px 28px 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="runtimeErrorBanner" role="alert"></div>
+
+        <div id="libraryShell">
+            <header class="topbar">
+                <div class="brand">
+                    <h1>
+                        <span class="brand-icon" aria-hidden="true">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="4" width="18" height="12" rx="2"></rect>
+                                <path d="M8 20h8"></path>
+                                <path d="M12 16v4"></path>
+                            </svg>
+                        </span>
+                        Slide Free
+                    </h1>
+                    <p>Tổng hợp bài thuyết trình free</p>
+                </div>
+                <div class="topbar-actions">
+                    <span class="role-badge" id="roleStatusBadge" aria-live="polite">Chế độ: Khách</span>
+                    <div class="notice-wrap">
+                        <button type="button" class="btn btn-sm" id="noticeBtn" aria-expanded="false" aria-controls="noticePopover">
+                            <span class="notice-dot" id="noticeDot" aria-hidden="true"></span>
+                            <span>Thông báo</span>
+                        </button>
+                        <div class="notice-popover" id="noticePopover" role="dialog" aria-label="Thông báo">
+                            <div class="notice-popover-head">
+                                <span>Thông báo hệ thống</span>
+                                <button type="button" class="btn btn-sm" id="closeNoticeBtn" style="padding:2px 8px;" aria-label="Đóng">×</button>
+                            </div>
+                            <p class="notice-popover-body" id="noticeText">
+                                Slide Free hỗ trợ lưu trữ trình duyệt và kết nối API khi bạn cấu hình. Xác thực Chủ web qua Gmail + OTP để chỉnh sửa.
+                            </p>
+                            <div class="notice-popover-actions">
+                                <button type="button" class="btn btn-primary btn-sm" id="ackNoticeBtn">Đã xem</button>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm" id="ownerAuthBtn">Đăng nhập Chủ web</button>
+                    <button type="button" class="btn" id="openTrashBtn" aria-label="Thùng rác" title="Thùng rác">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 6h18"></path>
+                            <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                            <path d="M10 11v6"></path>
+                            <path d="M14 11v6"></path>
+                        </svg>
+                        <span>Thùng rác</span>
+                        <span class="trash-badge" id="trashCountBadge" style="display:none;">0</span>
+                    </button>
+                    <button type="button" class="btn btn-primary" id="openAddDeckBtn">+ Thêm bài thuyết trình</button>
+                    <button type="button" class="theme-toggle-btn" id="themeToggleLibraryBtn" aria-label="Chuyển giao diện sáng tối" title="Chuyển giao diện sáng / tối"></button>
+                </div>
+            </header>
+
+            <nav class="nav-tabs" aria-label="Điều hướng chính">
+                <button type="button" class="nav-tab active" data-tab="library">Thư viện slide</button>
+                <button type="button" class="nav-tab" data-tab="feedback">Hộp thư góp ý</button>
+            </nav>
+
+            <!-- Tab Thư viện -->
+            <section id="libraryView">
+                <div class="toolbar">
+                    <input type="search" id="searchInput" class="search-input" placeholder="Tìm theo tên bài thuyết trình, mô tả...">
+                    <div class="filter-chips" id="filterChipsBar" role="group" aria-label="Bộ lọc bài thuyết trình">
+                        <div class="filter-chip-wrap" data-filter-group="source">
+                            <button type="button" class="filter-chip" id="sourceChipBtn" aria-expanded="false" aria-controls="sourcePopover">
+                                <span class="filter-chip-icon" aria-hidden="true">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>
+                                </span>
+                                <span class="filter-chip-label">Nguồn</span>
+                                <span class="filter-chip-value" id="sourceChipValue">Tất cả</span>
+                                <span class="filter-chip-caret" aria-hidden="true">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                </span>
+                            </button>
+                            <div class="filter-popover" id="sourcePopover" role="listbox" aria-label="Chọn nguồn"></div>
+                        </div>
+
+                        <div class="filter-chip-wrap" data-filter-group="topic">
+                            <button type="button" class="filter-chip" id="topicChipBtn" aria-expanded="false" aria-controls="topicPopover">
+                                <span class="filter-chip-icon" aria-hidden="true">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+                                </span>
+                                <span class="filter-chip-label">Chủ đề</span>
+                                <span class="filter-chip-value" id="topicChipValue">Tất cả</span>
+                                <span class="filter-chip-caret" aria-hidden="true">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                </span>
+                            </button>
+                            <div class="filter-popover" id="topicPopover" role="listbox" aria-label="Chọn chủ đề"></div>
+                        </div>
+
+                        <div class="filter-chip-wrap" data-filter-group="length">
+                            <button type="button" class="filter-chip" id="lengthChipBtn" aria-expanded="false" aria-controls="lengthPopover">
+                                <span class="filter-chip-icon" aria-hidden="true">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="15" y2="12"></line><line x1="4" y1="18" x2="11" y2="18"></line></svg>
+                                </span>
+                                <span class="filter-chip-label">Độ dài</span>
+                                <span class="filter-chip-value" id="lengthChipValue">Tất cả</span>
+                                <span class="filter-chip-caret" aria-hidden="true">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                </span>
+                            </button>
+                            <div class="filter-popover" id="lengthPopover" role="listbox" aria-label="Chọn độ dài"></div>
+                        </div>
+
+                        <button type="button" class="filter-reset-chip" id="resetFiltersBtn" style="display:none;" title="Đặt lại bộ lọc">× Đặt lại</button>
+                    </div>
+                    <select id="categorySelect" aria-label="Phân loại nguồn bài thuyết trình" style="display:none;">
+                        <option value="all">Nguồn</option>
+                        <option value="Canva">Canva</option>
+                        <option value="Google Slide">Google Slide</option>
+                        <option value="PowerPoint">PowerPoint</option>
+                        <option value="Pitch">Pitch</option>
+                        <option value="Keynote">Keynote</option>
+                        <option value="Figma">Figma</option>
+                        <option value="Notion">Notion</option>
+                        <option value="Gamma">Gamma</option>
+                        <option value="Khác">Khác</option>
+                    </select>
+                    <select id="topicSelect" aria-label="Phân loại chủ đề slide" style="display:none;">
+                        <option value="all">Chủ đề</option>
+                        <option value="Văn học">Văn học</option>
+                        <option value="Toán học">Toán học</option>
+                        <option value="Vật lý">Vật lý</option>
+                        <option value="Địa lý">Địa lý</option>
+                        <option value="Lịch sử">Lịch sử</option>
+                        <option value="Khoa học viễn tưởng">Khoa học viễn tưởng</option>
+                        <option value="Hóa học">Hóa học</option>
+                        <option value="Sinh học">Sinh học</option>
+                        <option value="Tin học">Tin học</option>
+                        <option value="Ngoại ngữ">Ngoại ngữ</option>
+                        <option value="Kinh tế">Kinh tế</option>
+                        <option value="Nghệ thuật">Nghệ thuật</option>
+                        <option value="Khác">Khác</option>
+                    </select>
+                    <select id="lengthSelect" aria-label="Lọc theo độ dài slide" style="display:none;">
+                        <option value="all">Độ dài</option>
+                        <option value="1-10">1 → 10 slide</option>
+                        <option value="11-20">11 → 20 slide</option>
+                        <option value="21-30">21 → 30 slide</option>
+                        <option value="31-50">31 → 50 slide</option>
+                        <option value="51+">Trên 50 slide</option>
+                    </select>
+                </div>
+
+                <div class="deck-grid" id="deckGrid"></div>
+                <div class="pagination" id="deckPagination" aria-label="Phân trang thư viện"></div>
+            </section>
+
+            <!-- Tab Hộp thư góp ý -->
+            <section id="feedbackView" style="display:none;">
+                <div class="panel" style="margin-bottom:20px;">
+                    <h2 style="margin:0 0 14px;font-size:1.1rem;">Gửi góp ý</h2>
+                    <form id="feedbackForm">
+                        <div class="field">
+                            <label for="fbAuthor">Tên của bạn (không bắt buộc)</label>
+                            <input type="text" id="fbAuthor" placeholder="Để trống sẽ hiển thị là Khách">
+                        </div>
+                        <div class="field">
+                            <label for="fbType">Loại nội dung (gắn thẻ)</label>
+                            <input type="hidden" id="fbType" value="suggestion">
+                            <div class="feedback-type-picker" id="fbTypePicker" role="group" aria-label="Chọn loại nội dung">
+                                <button type="button" class="feedback-type-btn active" data-type="suggestion" aria-pressed="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M9 18h6"></path>
+                                        <path d="M10 22h4"></path>
+                                        <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"></path>
+                                    </svg>
+                                    <span>Gợi ý</span>
+                                </button>
+                                <button type="button" class="feedback-type-btn" data-type="comment" aria-pressed="false">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M12 20h9"></path>
+                                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                                    </svg>
+                                    <span>Góp ý</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label for="fbText">Nội dung góp ý</label>
+                            <textarea id="fbText" required placeholder="Chia sẻ ý kiến hoặc đề xuất slide mới..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Gửi góp ý</button>
+                    </form>
+                </div>
+                <div id="feedbackList"></div>
+            </section>
+        </div>
+
+        <!-- Trang xem slide riêng biệt -->
+        <section class="viewer-page" id="viewerPage" aria-label="Trình xem slide">
+            <div class="viewer-topbar">
+                <div class="viewer-meta">
+                    <button type="button" class="btn btn-sm" id="backToLibraryBtn">← Quay lại</button>
+                    <h2 id="viewerTitle">Trình xem slide</h2>
+                    <span class="badge-source" id="viewerSourceBadge">Slide</span>
+                </div>
+                <div class="viewer-actions">
+                    <span class="badge-count" id="viewerCounter">0 / 0 slide</span>
+                    <button type="button" class="btn btn-sm" id="viewerDownloadLinkBtn" title="Tùy chọn liên kết" aria-expanded="false" aria-controls="viewerLinkMenu">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                        </svg>
+                        <span>Liên kết</span>
+                    </button>
+                    <div class="link-menu" id="viewerLinkMenu" role="menu" aria-label="Tùy chọn liên kết">
+                        <button type="button" class="link-menu-item" id="copyViewerLinkBtn" role="menuitem">Sao chép liên kết</button>
+                        <a class="link-menu-item" id="openViewerLinkExternalBtn" role="menuitem" target="_blank" rel="noopener noreferrer">Mở ở trình duyệt khác</a>
+                    </div>
+                    <button type="button" class="theme-toggle-btn" id="themeToggleViewerBtn" aria-label="Chuyển giao diện sáng tối" title="Chuyển giao diện sáng / tối"></button>
+                </div>
+            </div>
+
+            <div class="viewer-panel">
+                <div class="viewer-stage" id="viewerStage" title="Bấm để phóng to">
+                    <img id="viewerImg" alt="Slide đang xem">
+                </div>
+
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin-bottom:14px;">
+                    <button type="button" class="btn" id="prevSlideBtn">← Slide trước</button>
+                    <button type="button" class="btn" id="zoomSlideBtn">Phóng to</button>
+                    <button type="button" class="btn btn-primary" id="nextSlideBtn">Slide tiếp →</button>
+                </div>
+
+                <div class="slide-strip" id="slideStrip"></div>
+
+                <div class="slide-manager" id="slideManagerBox">
+                    <div class="slide-manager-head">
+                        <h3>Quản lý slide</h3>
+                        <div class="slide-manager-actions">
+                            <input type="file" id="slideFileInput" accept="image/*,application/pdf,.pdf" multiple style="display:none;">
+                            <button type="button" class="btn btn-primary btn-sm" id="addSlideFilesBtn">+ Thêm tệp ảnh / PDF</button>
+                            <button type="button" class="btn btn-sm" id="addBlankSlideBtn">+ Trang trống</button>
+                        </div>
+                    </div>
+                    <div class="slide-dropzone" id="slideDropzone" role="button" tabindex="0">
+                        Kéo &amp; thả <strong>nhiều tệp ảnh</strong> hoặc <strong>tệp PDF nhiều trang</strong> vào đây, hoặc bấm để chọn tệp (tự động tách thành từng slide).
+                    </div>
+                    <p class="owner-hint" id="slideOwnerHint" style="display:none;">Chế độ Khách chỉ xem slide. Đăng nhập <strong>Chủ web</strong> để thêm, sắp xếp hoặc xóa slide.</p>
+                    <div class="slide-manage-list" id="slideManageList"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Trang riêng Thùng rác -->
+        <section class="trash-page" id="trashPage" aria-label="Thùng rác">
+            <div class="viewer-topbar">
+                <div class="viewer-meta">
+                    <button type="button" class="btn btn-sm" id="backFromTrashBtn">← Quay lại thư viện</button>
+                    <h2>Thùng rác</h2>
+                </div>
+                <div class="viewer-actions">
+                    <button type="button" class="btn btn-primary btn-sm" id="restoreAllTrashBtn" style="display:none;">Khôi phục tất cả</button>
+                    <button type="button" class="btn btn-danger btn-sm" id="clearTrashBtn" style="display:none;">Dọn sạch</button>
+                    <button type="button" class="theme-toggle-btn" id="themeToggleTrashBtn" aria-label="Chuyển giao diện sáng tối" title="Chuyển giao diện sáng / tối"></button>
+                </div>
+            </div>
+            <div class="deck-grid" id="trashGrid"></div>
+        </section>
+
+        <!-- Trang riêng tải bài thuyết trình -->
+        <section class="download-page" id="downloadPage" aria-label="Trang tải bài thuyết trình">
+            <div class="viewer-topbar">
+                <div class="viewer-meta">
+                    <button type="button" class="btn btn-sm" id="backFromDownloadBtn">← Quay lại xem slide</button>
+                    <h2 id="downloadPageTitle">Tải bài thuyết trình</h2>
+                    <span class="badge-source" id="downloadSourceBadge">Slide</span>
+                </div>
+                <div class="viewer-actions">
+                    <button type="button" class="btn btn-primary btn-sm" id="downloadDeckBundleBtn">Tải bài thuyết trình (.html)</button>
+                    <button type="button" class="theme-toggle-btn" id="themeToggleDownloadBtn" aria-label="Chuyển giao diện sáng tối" title="Chuyển giao diện sáng / tối"></button>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="download-hero">
+                    <div class="download-cover">
+                        <img id="downloadCoverImg" alt="Ảnh bìa bài thuyết trình">
+                    </div>
+                    <div>
+                        <span class="badge-count" id="downloadSlideCount">0 slide</span>
+                        <h3 id="downloadDeckHeading" style="margin:8px 0 6px;font-size:1.25rem;"></h3>
+                        <p id="downloadDeckDesc" style="margin:0;color:var(--ink-2);font-size:0.92rem;"></p>
+                        <div class="download-link-box">
+                            <input type="text" id="downloadShareUrlInput" class="download-link-input" readonly aria-label="Liên kết trang tải bài thuyết trình">
+                            <button type="button" class="btn btn-sm" id="copyDownloadLinkBtn">Sao chép liên kết</button>
+                        </div>
+                        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
+                            <button type="button" class="btn btn-primary" id="downloadDeckBundleMainBtn">Tải toàn bộ bài thuyết trình</button>
+                            <button type="button" class="btn" id="downloadAllImagesBtn">Tải từng ảnh slide</button>
+                        </div>
+                    </div>
+                </div>
+                <h3 style="margin:0 0 6px;font-size:1rem;">Danh sách slide có thể tải</h3>
+                <div class="download-slide-grid" id="downloadSlideGrid"></div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Modal thêm bài thuyết trình -->
+    <div class="modal-backdrop" id="addDeckModal" aria-hidden="true">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="addDeckTitle" style="max-width:560px;">
+            <div class="modal-head">
+                <h2 id="addDeckTitle">Thêm bài thuyết trình mới</h2>
+                <button type="button" class="btn btn-sm" id="closeAddDeckBtn" aria-label="Đóng">×</button>
+            </div>
+            <form id="addDeckForm">
+                <div class="field">
+                    <label for="deckTitleInput">Tên bài thuyết trình</label>
+                    <input type="text" id="deckTitleInput" required placeholder="Nhập tên bài thuyết trình...">
+                </div>
+                <div class="field">
+                    <label for="deckSourceInput">Nguồn</label>
+                    <select id="deckSourceInput">
+                        <option value="Canva">Canva</option>
+                        <option value="Google Slide">Google Slide</option>
+                        <option value="PowerPoint">PowerPoint</option>
+                        <option value="Pitch">Pitch</option>
+                        <option value="Keynote">Keynote</option>
+                        <option value="Figma">Figma</option>
+                        <option value="Notion">Notion</option>
+                        <option value="Gamma">Gamma</option>
+                        <option value="Khác">Khác</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="deckTopicInput">Chủ đề</label>
+                    <select id="deckTopicInput">
+                        <option value="Văn học">Văn học</option>
+                        <option value="Toán học">Toán học</option>
+                        <option value="Vật lý">Vật lý</option>
+                        <option value="Địa lý">Địa lý</option>
+                        <option value="Lịch sử">Lịch sử</option>
+                        <option value="Khoa học viễn tưởng">Khoa học viễn tưởng</option>
+                        <option value="Hóa học">Hóa học</option>
+                        <option value="Sinh học">Sinh học</option>
+                        <option value="Tin học">Tin học</option>
+                        <option value="Ngoại ngữ">Ngoại ngữ</option>
+                        <option value="Kinh tế">Kinh tế</option>
+                        <option value="Nghệ thuật">Nghệ thuật</option>
+                        <option value="Khác">Khác</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="deckDescInput">Mô tả ngắn</label>
+                    <textarea id="deckDescInput" placeholder="Tóm tắt nội dung bài thuyết trình..."></textarea>
+                </div>
+                <div class="field">
+                    <label for="deckLinkInput">Liên kết ngoài (http/https, tùy chọn)</label>
+                    <input type="url" id="deckLinkInput" placeholder="https://...">
+                </div>
+                <div class="field">
+                    <label for="deckFilesInput">Tệp ảnh hoặc PDF (tùy chọn)</label>
+                    <input type="file" id="deckFilesInput" accept="image/*,application/pdf,.pdf" multiple>
+                </div>
+                <div style="display:flex;gap:10px;justify-content:flex-end;">
+                    <button type="button" class="btn" id="cancelAddDeckBtn">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="submitAddDeckBtn">Lưu bài</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal xác thực Chủ web qua Gmail + OTP (khung để cắm backend / EmailJS / Worker / Apps Script) -->
+    <div class="modal-backdrop" id="ownerLoginModal" aria-hidden="true">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="ownerLoginTitle" style="max-width:480px;">
+            <div class="modal-head">
+                <h2 id="ownerLoginTitle">Đăng nhập Chủ web (Gmail + OTP)</h2>
+                <button type="button" class="btn btn-sm" id="closeOwnerLoginBtn" aria-label="Đóng">×</button>
+            </div>
+
+            <form id="ownerLoginForm">
+                <div class="field">
+                    <label for="ownerApiBaseInput">API Base URL (tùy chọn — lưu cục bộ)</label>
+                    <input type="url" id="ownerApiBaseInput" inputmode="url" placeholder="https://your-worker.example.com">
+                </div>
+
+                <div class="field">
+                    <label for="ownerGmailInput">Địa chỉ Gmail nhận OTP</label>
+                    <div class="otp-row">
+                        <input type="email" id="ownerGmailInput" autocomplete="email" required placeholder="owner@gmail.com">
+                        <button type="button" class="btn btn-sm" id="sendOtpBtn">Gửi OTP</button>
+                    </div>
+                    <div class="otp-status-box" id="otpStatusBox" style="display:none;">
+                        <span id="otpStatusText">Chưa gửi OTP.</span>
+                        <span class="otp-code-pill" id="otpPreviewPill" style="display:none;"></span>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="ownerOtpInput">Mã OTP (6 chữ số)</label>
+                    <input type="text" id="ownerOtpInput" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required placeholder="Nhập 6 chữ số OTP...">
+                </div>
+
+                <div id="ownerLoginError" style="display:none;margin-bottom:12px;color:var(--danger);font-size:0.84rem;font-weight:600;"></div>
+
+                <div style="display:flex;gap:10px;justify-content:flex-end;">
+                    <button type="button" class="btn" id="cancelOwnerLoginBtn">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="submitOtpLoginBtn">Xác nhận OTP</button>
+                </div>
+
+                <p class="auth-demo-note">
+                    Khung sẵn sàng kết nối <code>requestOtpFromBackend(email)</code> và <code>verifyOtpWithBackend(email, otp)</code> (Backend / EmailJS / Cloudflare Worker / Google Apps Script). Mặc định <code>ENABLE_DEV_OTP_STUB = false</code>.
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Overlay thông báo không có link -->
+    <div class="nolink-overlay" id="noLinkOverlay" aria-hidden="true" role="alertdialog" aria-modal="true" aria-labelledby="noLinkTitle" aria-describedby="noLinkDesc">
+        <div class="nolink-card">
+            <div class="nolink-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                    <line x1="2" y1="2" x2="22" y2="22"></line>
+                </svg>
+            </div>
+            <h3 id="noLinkTitle">Bài thuyết trình này không có link</h3>
+            <p id="noLinkDesc">Người đăng chưa gắn liên kết tải hoặc chia sẻ cho bài thuyết trình này.</p>
+            <button type="button" class="btn btn-primary btn-sm" id="closeNoLinkBtn">Đã hiểu</button>
+        </div>
+    </div>
+
+    <!-- Lightbox phóng to slide -->
+    <div class="lightbox" id="lightbox" aria-hidden="true">
+        <img id="lightboxImg" alt="Ảnh slide phóng to">
+    </div>
+
+    <!-- Thông báo toast -->
+    <div class="status-toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            const STORAGE_DECKS_KEY = "slide_free_decks_v1";
+            const STORAGE_TRASH_KEY = "slide_free_trash_v1";
+            const STORAGE_FB_KEY = "slide_free_feedback_v1";
+            const STORAGE_THEME_KEY = "slide_free_theme_v1";
+            const STORAGE_OWNER_KEY = "slide_free_owner_v1";
+            const STORAGE_OWNER_SESSION_KEY = "slide_free_owner_session_v2";
+            const STORAGE_API_BASE_KEY = "slide_free_api_base_url_v1";
+            const STORAGE_NOTICE_ACK_KEY = "slide_free_notice_ack_v1";
+
+            /* =========================================================
+               Cấu hình OTP hook (cắm Backend / EmailJS / Worker / Apps Script)
+               ========================================================= */
+            const ENABLE_DEV_OTP_STUB = false;
+            const OTP_TTL_MS = 180 * 1000;
+            const OTP_RESEND_COOLDOWN_SEC = 30;
+
+            const IDB_NAME = "slide_free_db_v1";
+            const IDB_STORE = "kv_store";
+            const DECKS_PER_PAGE = 6;
+
+            const PRIMARY_EMOJIS = ["👍", "❤️", "👏", "🔥", "💡", "🎉"];
+            const EXTRA_EMOJIS = ["🚀", "✨", "🙌", "💯", "🤔", "😍"];
+
+            const SUN_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>`;
+            const MOON_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>`;
+            const PIN_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"></path><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path></svg>`;
+            const FEEDBACK_TYPE_ICONS = {
+                suggestion: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"></path></svg>`,
+                comment: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>`
+            };
+
+            function byId(id) { return document.getElementById(id); }
+
+            function escapeHtml(value) {
+                return String(value == null ? "" : value)
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#39;");
+            }
+
+            function sanitizeExternalUrl(raw) {
+                const val = typeof raw === "string" ? raw.trim() : "";
+                if (!val) return "";
+                try {
+                    const parsed = new URL(val);
+                    return (parsed.protocol === "https:" || parsed.protocol === "http:") ? parsed.toString() : "";
+                } catch (_) { return ""; }
+            }
+
+            function isIgnorableNetworkError(msg) {
+                const s = String(msg || "").toLowerCase();
+                return s.includes("failed to fetch") || s.includes("networkerror") || s.includes("cors") || s.includes("load failed") || s.includes("abort");
+            }
+
+            function makeSlideSvg(title, subtitle, accent) {
+                const safeTitle = escapeHtml(title || "Slide");
+                const safeSub = escapeHtml(subtitle || "");
+                const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+                    <rect width="1280" height="720" fill="#f7f4ed"/>
+                    <rect x="64" y="64" width="1152" height="592" rx="28" fill="#ffffff" stroke="#dfd9ce" stroke-width="4"/>
+                    <rect x="64" y="64" width="18" height="592" rx="9" fill="${escapeHtml(accent || "#1d5c4a")}"/>
+                    <text x="130" y="290" font-family="Inter, Arial, sans-serif" font-size="56" font-weight="700" fill="#1f2421">${safeTitle}</text>
+                    <text x="130" y="370" font-family="Inter, Arial, sans-serif" font-size="30" fill="#5b645f">${safeSub}</text>
+                    <text x="130" y="595" font-family="Inter, Arial, sans-serif" font-size="22" fill="#8b948e">Slide Free</text>
+                </svg>`;
+                return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+            }
+
+            const DEFAULT_DECKS = [
+                { id: "deck-1", title: "Tổng quan sản phẩm & lộ trình", source: "Canva", topic: "Kinh tế", desc: "Giới thiệu giá trị cốt lõi, phân khúc người dùng và cột mốc phát triển.", slides: [makeSlideSvg("Tổng quan sản phẩm", "Trang 1 • Giá trị cốt lõi & tầm nhìn", "#1d5c4a"), makeSlideSvg("Bài toán thị trường", "Trang 2 • Nhu cầu thực tế", "#2b6cb0"), makeSlideSvg("Lộ trình 6 tháng", "Trang 3 • Triển khai", "#b45309")] },
+                { id: "deck-2", title: "Báo cáo hiệu quả chiến dịch", source: "Google Slide", topic: "Kinh tế", desc: "Tổng hợp chỉ số tiếp cận, tỷ lệ chuyển đổi và bài học rút ra.", slides: [makeSlideSvg("Báo cáo chiến dịch", "Trang 1 • Chỉ số nổi bật", "#0f766e"), makeSlideSvg("Phân tích kênh", "Trang 2 • Hiệu quả nền tảng", "#4338ca")] },
+                { id: "deck-3", title: "Kế hoạch ra mắt sản phẩm mới", source: "PowerPoint", topic: "Kinh tế", desc: "Checklist truyền thông, đào tạo đội ngũ và kịch bản vận hành.", slides: [makeSlideSvg("Ra mắt sản phẩm mới", "Trang 1 • Thông điệp chủ đạo", "#9d174d"), makeSlideSvg("Kế hoạch triển khai", "Trang 2 • Phân công & mốc", "#1d5c4a")] },
+                { id: "deck-4", title: "Pitch deck gọi vốn Seed", source: "Pitch", topic: "Kinh tế", desc: "Bộ slide gọi vốn tối giản gồm thị trường, mô hình doanh thu và đội ngũ.", slides: [makeSlideSvg("Seed Pitch Deck", "Trang 1 • Tầm nhìn & thị trường", "#5b21b6"), makeSlideSvg("Mô hình kinh doanh", "Trang 2 • Tăng trưởng", "#1d5c4a")] },
+                { id: "deck-5", title: "Giới thiệu hệ thống thiết kế", source: "Figma", topic: "Nghệ thuật", desc: "Thư viện component, bảng màu, typography và quy tắc responsive.", slides: [makeSlideSvg("Design System", "Trang 1 • Tokens & màu sắc", "#0f766e"), makeSlideSvg("Components", "Trang 2 • Trạng thái", "#b45309")] },
+                { id: "deck-6", title: "Keynote tổng kết năm", source: "Keynote", topic: "Khác", desc: "Slide trình chiếu mượt mà cho lễ tổng kết nội bộ và vinh danh.", slides: [makeSlideSvg("Year in Review", "Trang 1 • Dấu ấn nổi bật", "#1f2937"), makeSlideSvg("Định hướng năm tới", "Trang 2 • Mục tiêu trọng tâm", "#2b6cb0")] },
+                { id: "deck-7", title: "Tài liệu họp chiến lược tuần", source: "Notion", topic: "Khác", desc: "Tóm tắt OKR, các đầu việc đang mở và quyết định cần chốt.", slides: [makeSlideSvg("Weekly Sync", "Trang 1 • OKR & tiến độ", "#374151"), makeSlideSvg("Action Items", "Trang 2 • Phân công", "#1d5c4a")] },
+                { id: "deck-8", title: "Bản nháp slide nhanh bằng AI", source: "Gamma", topic: "Tin học", desc: "Khung trình bày tự động chia bố cục thẻ cho ý tưởng ban đầu.", slides: [makeSlideSvg("AI Deck Draft", "Trang 1 • Ý tưởng cốt lõi", "#7c2d12"), makeSlideSvg("Bản đồ giải pháp", "Trang 2 • Trải nghiệm", "#0f766e")] }
+            ];
+
+            const DEFAULT_FEEDBACK = [
+                { id: "fb-1", author: "Khánh Linh", type: "suggestion", text: "Bố cục slide rõ ràng, chữ dễ đọc. Phần lộ trình rất trực quan.", createdAt: "Hôm nay", pinned: false, reactions: { "👍": 3, "💡": 1 } }
+            ];
+
+            /* IndexedDB helpers */
+            let idbPromise = null;
+            function openStorageDb() {
+                if (idbPromise) return idbPromise;
+                idbPromise = new Promise((resolve) => {
+                    try {
+                        if (!window.indexedDB) return resolve(null);
+                        const req = indexedDB.open(IDB_NAME, 1);
+                        req.onupgradeneeded = () => {
+                            const db = req.result;
+                            if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+                        };
+                        req.onsuccess = () => resolve(req.result);
+                        req.onerror = () => resolve(null);
+                    } catch (_) { resolve(null); }
+                });
+                return idbPromise;
+            }
+
+            async function idbGet(key) {
+                const db = await openStorageDb();
+                if (!db) return undefined;
+                return new Promise((resolve) => {
+                    try {
+                        const req = db.transaction(IDB_STORE, "readonly").objectStore(IDB_STORE).get(key);
+                        req.onsuccess = () => resolve(req.result);
+                        req.onerror = () => resolve(undefined);
+                    } catch (_) { resolve(undefined); }
+                });
+            }
+
+            async function idbSet(key, value) {
+                const db = await openStorageDb();
+                if (!db) return false;
+                return new Promise((resolve) => {
+                    try {
+                        const req = db.transaction(IDB_STORE, "readwrite").objectStore(IDB_STORE).put(value, key);
+                        req.onsuccess = () => resolve(true);
+                        req.onerror = () => resolve(false);
+                    } catch (_) { resolve(false); }
+                });
+            }
+
+            function normalizeDecks(list) {
+                if (!Array.isArray(list) || !list.length) return DEFAULT_DECKS.slice();
+                return list.map((d) => {
+                    if (!d || typeof d !== "object") return null;
+                    const slides = Array.isArray(d.slides) && d.slides.length
+                        ? d.slides
+                        : [makeSlideSvg(d.title || "Slide", d.source || "Slide", "#1d5c4a")];
+                    return { ...d, slides };
+                }).filter(Boolean);
+            }
+
+            function normalizeFeedback(list) {
+                if (!Array.isArray(list)) return DEFAULT_FEEDBACK.slice();
+                return list.map((f) => ({
+                    ...(f && typeof f === "object" ? f : {}),
+                    pinned: Boolean(f && f.pinned),
+                    reactions: (f && typeof f.reactions === "object" && f.reactions) ? f.reactions : {}
+                }));
+            }
+
+            function loadDecks() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_DECKS_KEY);
+                    if (!raw) return DEFAULT_DECKS.slice();
+                    const parsed = JSON.parse(raw);
+                    return Array.isArray(parsed) && parsed.length ? normalizeDecks(parsed) : DEFAULT_DECKS.slice();
+                } catch (_) { return DEFAULT_DECKS.slice(); }
+            }
+
+            function saveDecksLocal(items) {
+                idbSet(STORAGE_DECKS_KEY, items);
+                try { localStorage.setItem(STORAGE_DECKS_KEY, JSON.stringify(items)); } catch (_) {}
+            }
+
+            function loadTrash() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_TRASH_KEY);
+                    const parsed = raw ? JSON.parse(raw) : [];
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch (_) { return []; }
+            }
+
+            function saveTrashLocal(items) {
+                idbSet(STORAGE_TRASH_KEY, items);
+                try { localStorage.setItem(STORAGE_TRASH_KEY, JSON.stringify(items)); } catch (_) {}
+            }
+
+            function loadFeedback() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_FB_KEY);
+                    if (!raw) return DEFAULT_FEEDBACK.slice();
+                    const parsed = JSON.parse(raw);
+                    return Array.isArray(parsed) && parsed.length ? normalizeFeedback(parsed) : DEFAULT_FEEDBACK.slice();
+                } catch (_) { return DEFAULT_FEEDBACK.slice(); }
+            }
+
+            function saveFeedbackLocal(items) {
+                idbSet(STORAGE_FB_KEY, items);
+                try { localStorage.setItem(STORAGE_FB_KEY, JSON.stringify(items)); } catch (_) {}
+            }
+
+            function isValidOwnerSession(session) {
+                return Boolean(session && session.verified && session.email);
+            }
+
+            function loadOwnerSession() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_OWNER_SESSION_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (isValidOwnerSession(parsed)) return parsed;
+                    }
+                    if (localStorage.getItem(STORAGE_OWNER_KEY) === "1") {
+                        return { verified: true, method: "otp", email: "owner@gmail.com", token: "", verifiedAt: Date.now() };
+                    }
+                } catch (_) {}
+                return null;
+            }
+
+            function saveOwnerSession(session) {
+                ownerSession = isValidOwnerSession(session) ? session : null;
+                isOwnerMode = Boolean(ownerSession);
+                idbSet(STORAGE_OWNER_SESSION_KEY, ownerSession);
+                try {
+                    if (ownerSession) {
+                        localStorage.setItem(STORAGE_OWNER_SESSION_KEY, JSON.stringify(ownerSession));
+                        localStorage.setItem(STORAGE_OWNER_KEY, "1");
+                    } else {
+                        localStorage.removeItem(STORAGE_OWNER_SESSION_KEY);
+                        localStorage.removeItem(STORAGE_OWNER_KEY);
+                    }
+                } catch (_) {}
+            }
+
+            function getSystemTheme() {
+                try { return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; } catch (_) { return "light"; }
+            }
+
+            function getSavedTheme() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_THEME_KEY);
+                    if (saved === "light" || saved === "dark") return saved;
+                } catch (_) {}
+                return getSystemTheme();
+            }
+
+            function applyTheme(theme) {
+                const mode = theme === "dark" ? "dark" : "light";
+                document.documentElement.setAttribute("data-theme", mode);
+                const icon = mode === "dark" ? SUN_ICON : MOON_ICON;
+                ["themeToggleLibraryBtn", "themeToggleViewerBtn", "themeToggleTrashBtn", "themeToggleDownloadBtn"].forEach((id) => {
+                    const btn = byId(id);
+                    if (btn) btn.innerHTML = icon;
+                });
+            }
+
+            function toggleTheme() {
+                const current = document.documentElement.getAttribute("data-theme") || getSystemTheme();
+                const next = current === "dark" ? "light" : "dark";
+                try { localStorage.setItem(STORAGE_THEME_KEY, next); } catch (_) {}
+                applyTheme(next);
+            }
+
+            /* State */
+            let decks = loadDecks();
+            let trashDecks = loadTrash();
+            let feedbackItems = loadFeedback();
+            let ownerSession = loadOwnerSession();
+            let isOwnerMode = Boolean(ownerSession);
+
+            let otpTargetEmail = "";
+            let otpExpiresAt = 0;
+            let otpCooldownLeft = 0;
+            let otpTimerId = null;
+            let isOtpSending = false;
+            let devOtpCode = "";
+
+            let currentPage = 1;
+            let activeViewerDeck = null;
+            let activeDownloadDeck = null;
+            let activeSlideIndex = 0;
+            let lastPinnedId = null;
+            let toastTimer = null;
+            let noLinkTimer = null;
+
+            /* API Base URL & REST Client */
+            function loadApiBaseUrl() {
+                try {
+                    const saved = (localStorage.getItem(STORAGE_API_BASE_KEY) || "").trim().replace(/\/+$/, "");
+                    if (!saved) return "";
+                    const parsed = new URL(saved);
+                    return (parsed.protocol === "https:" || parsed.protocol === "http:") ? parsed.toString().replace(/\/+$/, "") : "";
+                } catch (_) { return ""; }
+            }
+
+            function saveApiBaseUrl(raw) {
+                const cleaned = String(raw || "").trim().replace(/\/+$/, "");
+                try {
+                    if (!cleaned) {
+                        localStorage.removeItem(STORAGE_API_BASE_KEY);
+                        return "";
+                    }
+                    const parsed = new URL(cleaned);
+                    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return "";
+                    const normalized = parsed.toString().replace(/\/+$/, "");
+                    localStorage.setItem(STORAGE_API_BASE_KEY, normalized);
+                    return normalized;
+                } catch (_) { return ""; }
+            }
+
+            function canAutoSyncApi() {
+                if (loadApiBaseUrl()) return true;
+                return window.location.protocol === "http:" || window.location.protocol === "https:";
+            }
+
+            function buildApiUrl(pathname) {
+                const base = loadApiBaseUrl() || (window.location.origin && window.location.origin.startsWith("http") ? window.location.origin : "");
+                const path = pathname.startsWith("/") ? pathname : "/" + pathname;
+                return base ? base.replace(/\/+$/, "") + path : path;
+            }
+
+            async function apiRequest(pathname, options) {
+                const opts = options || {};
+                const method = opts.method || "GET";
+                const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+                const timeoutMs = opts.timeoutMs || 12000;
+                const timeoutId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+
+                const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+                if (ownerSession && ownerSession.token) headers.Authorization = `Bearer ${ownerSession.token}`;
+
+                try {
+                    const res = await fetch(buildApiUrl(pathname), {
+                        method,
+                        headers,
+                        body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+                        signal: controller ? controller.signal : undefined
+                    });
+                    let data = null;
+                    try { data = await res.json(); } catch (_) { data = null; }
+                    if (!res.ok || (data && data.ok === false)) {
+                        const err = new Error((data && (data.error || data.message)) || `HTTP ${res.status}`);
+                        err.status = res.status;
+                        throw err;
+                    }
+                    return data;
+                } catch (err) {
+                    const e = new Error(err && err.name === "AbortError" ? "Kết nối API quá thời gian chờ." : (err && err.message) || "Không thể kết nối API.");
+                    e.network = true;
+                    throw e;
+                } finally {
+                    if (timeoutId) clearTimeout(timeoutId);
+                }
+            }
+
+            /* =========================================================
+               Hooks xác thực OTP (cắm Backend / EmailJS / Worker / Apps Script)
+               ========================================================= */
+            async function requestOtpFromBackend(email) {
+                // Cắm endpoint gửi OTP của bạn tại đây (ví dụ POST /api/auth/send-otp, EmailJS, Cloudflare Worker hoặc Apps Script).
+                if (canAutoSyncApi()) {
+                    try {
+                        const data = await apiRequest("/api/auth/send-otp", { method: "POST", body: { email } });
+                        return { expiresInSec: Math.max(30, Number(data && data.expiresInSec) || 180) };
+                    } catch (err) {
+                        if (!ENABLE_DEV_OTP_STUB) throw err;
+                    }
+                }
+                if (ENABLE_DEV_OTP_STUB) {
+                    devOtpCode = String(Math.floor(100000 + Math.random() * 900000));
+                    return { expiresInSec: 180, devCode: devOtpCode };
+                }
+                throw new Error("Chưa cấu hình API Base URL hoặc backend gửi OTP.");
+            }
+
+            async function verifyOtpWithBackend(email, otp) {
+                // Cắm endpoint xác minh OTP của bạn tại đây (ví dụ POST /api/auth/verify-otp).
+                if (canAutoSyncApi()) {
+                    try {
+                        const data = await apiRequest("/api/auth/verify-otp", { method: "POST", body: { email, otp } });
+                        return { token: (data && (data.token || data.accessToken)) || "" };
+                    } catch (err) {
+                        if (!ENABLE_DEV_OTP_STUB) throw err;
+                    }
+                }
+                if (ENABLE_DEV_OTP_STUB) {
+                    if (!devOtpCode || otp !== devOtpCode) throw new Error("Mã OTP stub không khớp.");
+                    return { token: "" };
+                }
+                throw new Error("Chưa cấu hình API Base URL hoặc backend xác minh OTP.");
+            }
+
+            async function syncInitialFromServer() {
+                if (!canAutoSyncApi()) return;
+                try {
+                    const [decksRes, trashRes, fbRes] = await Promise.all([
+                        apiRequest("/api/decks", { timeoutMs: 4500 }),
+                        apiRequest("/api/trash", { timeoutMs: 4500 }),
+                        apiRequest("/api/feedbacks", { timeoutMs: 4500 })
+                    ]);
+                    let changed = false;
+                    if (decksRes && Array.isArray(decksRes.decks)) { decks = normalizeDecks(decksRes.decks); saveDecksLocal(decks); changed = true; }
+                    if (trashRes && Array.isArray(trashRes.decks)) { trashDecks = trashRes.decks; saveTrashLocal(trashDecks); changed = true; }
+                    if (fbRes && Array.isArray(fbRes.feedbacks)) { feedbackItems = normalizeFeedback(fbRes.feedbacks); saveFeedbackLocal(feedbackItems); changed = true; }
+                    if (changed) {
+                        renderDecks();
+                        renderTrash();
+                        renderFeedback();
+                        if (activeViewerDeck) {
+                            const updated = decks.find((d) => d.id === activeViewerDeck.id);
+                            if (updated) { activeViewerDeck = updated; updateViewerSlide(); }
+                        }
+                    }
+                } catch (_) {}
+            }
+
+            function syncOtpUi() {
+                const sendBtn = byId("sendOtpBtn");
+                const statusBox = byId("otpStatusBox");
+                const statusText = byId("otpStatusText");
+                const pill = byId("otpPreviewPill");
+                const now = Date.now();
+                const isExpired = otpTargetEmail && otpExpiresAt && now > otpExpiresAt;
+
+                if (sendBtn) {
+                    sendBtn.disabled = isOtpSending || otpCooldownLeft > 0;
+                    if (isOtpSending) sendBtn.textContent = "Đang gửi...";
+                    else if (otpCooldownLeft > 0) sendBtn.textContent = `Gửi lại (${otpCooldownLeft}s)`;
+                    else sendBtn.textContent = otpTargetEmail ? "Gửi lại OTP" : "Gửi OTP";
+                }
+
+                if (statusBox && statusText && pill) {
+                    if (!otpTargetEmail) {
+                        statusBox.style.display = "none";
+                        pill.style.display = "none";
+                    } else if (isExpired) {
+                        statusBox.style.display = "flex";
+                        pill.style.display = "none";
+                        statusText.textContent = `OTP gửi tới ${otpTargetEmail} đã hết hạn.`;
+                    } else {
+                        const secLeft = Math.max(1, Math.ceil((otpExpiresAt - now) / 1000));
+                        statusBox.style.display = "flex";
+                        if (ENABLE_DEV_OTP_STUB && devOtpCode) {
+                            statusText.textContent = `OTP stub cho ${otpTargetEmail} (~${secLeft}s):`;
+                            pill.textContent = devOtpCode;
+                            pill.style.display = "inline-flex";
+                        } else {
+                            pill.style.display = "none";
+                            statusText.textContent = `Đã yêu cầu gửi OTP tới ${otpTargetEmail} (~${secLeft}s).`;
+                        }
+                    }
+                }
+            }
+
+            function startOtpCountdown(seconds) {
+                otpCooldownLeft = seconds;
+                clearInterval(otpTimerId);
+                syncOtpUi();
+                otpTimerId = setInterval(() => {
+                    if (otpCooldownLeft > 0) otpCooldownLeft -= 1;
+                    syncOtpUi();
+                    if (otpCooldownLeft <= 0 && Date.now() > otpExpiresAt) {
+                        clearInterval(otpTimerId);
+                        otpTimerId = null;
+                    }
+                }, 1000);
+            }
+
+            function showToast(message) {
+                const el = byId("toast");
+                if (!el) return;
+                el.textContent = message || "";
+                el.classList.add("show");
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+            }
+
+            function showRuntimeError(msg) {
+                const banner = byId("runtimeErrorBanner");
+                if (!banner) return;
+                banner.style.display = "block";
+                banner.textContent = "Lỗi hiển thị: " + (msg || "Không xác định");
+            }
+
+            function openModal(modalId) {
+                const modal = byId(modalId);
+                if (!modal) return;
+                modal.classList.add("open");
+                modal.setAttribute("aria-hidden", "false");
+            }
+
+            function closeModal(modalId) {
+                const modal = byId(modalId);
+                if (!modal) return;
+                modal.classList.remove("open");
+                modal.setAttribute("aria-hidden", "true");
+            }
+
+            function openOwnerLoginModal() {
+                otpTargetEmail = "";
+                otpExpiresAt = 0;
+                otpCooldownLeft = 0;
+                devOtpCode = "";
+                isOtpSending = false;
+                clearInterval(otpTimerId);
+                otpTimerId = null;
+                syncOtpUi();
+                const errEl = byId("ownerLoginError");
+                if (errEl) errEl.style.display = "none";
+                const apiInput = byId("ownerApiBaseInput");
+                if (apiInput) apiInput.value = loadApiBaseUrl();
+                const otpInput = byId("ownerOtpInput");
+                if (otpInput) otpInput.value = "";
+                openModal("ownerLoginModal");
+                setTimeout(() => {
+                    const gmailInput = byId("ownerGmailInput");
+                    if (gmailInput) gmailInput.focus();
+                }, 60);
+            }
+
+            function requireOwner(actionLabel) {
+                if (isOwnerMode) return true;
+                showToast(`Cần đăng nhập Chủ web để ${actionLabel || "chỉnh sửa"}`);
+                openOwnerLoginModal();
+                return false;
+            }
+
+            function applyOwnerPermissionsUI() {
+                const badge = byId("roleStatusBadge");
+                const authBtn = byId("ownerAuthBtn");
+                const addDeckBtn = byId("openAddDeckBtn");
+                const restoreAllBtn = byId("restoreAllTrashBtn");
+                const clearTrashBtn = byId("clearTrashBtn");
+                const addFilesBtn = byId("addSlideFilesBtn");
+                const addBlankBtn = byId("addBlankSlideBtn");
+                const dropzone = byId("slideDropzone");
+                const slideHint = byId("slideOwnerHint");
+
+                if (badge) {
+                    badge.textContent = isOwnerMode ? "Chủ web" : "Chế độ: Khách";
+                    badge.title = isOwnerMode && ownerSession && ownerSession.email ? `Đã xác thực: ${ownerSession.email}` : "Chưa đăng nhập Chủ web";
+                    badge.classList.toggle("owner", isOwnerMode);
+                }
+                if (authBtn) authBtn.textContent = isOwnerMode ? "Khóa quyền Chủ web" : "Đăng nhập Chủ web";
+                [addDeckBtn, restoreAllBtn, clearTrashBtn, addFilesBtn, addBlankBtn, dropzone].forEach((el) => {
+                    if (!el) return;
+                    el.classList.toggle("owner-locked", !isOwnerMode);
+                    el.setAttribute("aria-disabled", isOwnerMode ? "false" : "true");
+                });
+                if (slideHint) slideHint.style.display = isOwnerMode ? "none" : "block";
+            }
+
+            function updateTrashBadge() {
+                const badge = byId("trashCountBadge");
+                if (!badge) return;
+                if (trashDecks.length > 0) {
+                    badge.textContent = String(trashDecks.length);
+                    badge.style.display = "inline-flex";
+                } else {
+                    badge.style.display = "none";
+                }
+            }
+
+            function syncNoticeDot() {
+                const dot = byId("noticeDot");
+                if (!dot) return;
+                let ack = false;
+                try { ack = localStorage.getItem(STORAGE_NOTICE_ACK_KEY) === "1"; } catch (_) {}
+                dot.style.display = ack ? "none" : "inline-block";
+            }
+
+            function closeNoticePopover() {
+                const pop = byId("noticePopover");
+                const btn = byId("noticeBtn");
+                if (pop) pop.classList.remove("open");
+                if (btn) btn.setAttribute("aria-expanded", "false");
+            }
+
+            function renderDecks() {
+                const grid = byId("deckGrid");
+                const pagination = byId("deckPagination");
+                if (!grid) return;
+
+                const query = ((byId("searchInput") && byId("searchInput").value) || "").trim().toLowerCase();
+                const category = (byId("categorySelect") && byId("categorySelect").value) || "all";
+                const topic = (byId("topicSelect") && byId("topicSelect").value) || "all";
+                const lengthFilter = (byId("lengthSelect") && byId("lengthSelect").value) || "all";
+
+                const filtered = decks.filter((d) => {
+                    const matchText = !query || (d.title || "").toLowerCase().includes(query) || (d.desc || "").toLowerCase().includes(query);
+                    const matchCat = category === "all" || (d.source || "Khác") === category;
+                    const matchTopic = topic === "all" || (d.topic || "Khác") === topic;
+                    const count = (d.slides || []).length;
+                    let matchLen = true;
+                    if (lengthFilter === "1-10") matchLen = count >= 1 && count <= 10;
+                    else if (lengthFilter === "11-20") matchLen = count >= 11 && count <= 20;
+                    else if (lengthFilter === "21-30") matchLen = count >= 21 && count <= 30;
+                    else if (lengthFilter === "31-50") matchLen = count >= 31 && count <= 50;
+                    else if (lengthFilter === "51+") matchLen = count >= 51;
+                    return matchText && matchCat && matchTopic && matchLen;
+                });
+
+                if (!filtered.length) {
+                    grid.innerHTML = `<div class="trash-empty" style="grid-column:1/-1;">Không tìm thấy bài thuyết trình phù hợp.</div>`;
+                    if (pagination) pagination.innerHTML = "";
+                    return;
+                }
+
+                const totalPages = Math.max(1, Math.ceil(filtered.length / DECKS_PER_PAGE));
+                if (currentPage > totalPages) currentPage = totalPages;
+                if (currentPage < 1) currentPage = 1;
+                const pageItems = filtered.slice((currentPage - 1) * DECKS_PER_PAGE, currentPage * DECKS_PER_PAGE);
+
+                grid.innerHTML = pageItems.map((d, idx) => {
+                    const thumb = (d.slides && d.slides[0]) || makeSlideSvg(d.title, d.source, "#1d5c4a");
+                    const topicTag = d.topic ? `<span class="badge-source" style="background:var(--surface-2);color:var(--ink-2);border:1px solid var(--border);">${escapeHtml(d.topic)}</span>` : "";
+                    return `
+                        <article class="deck-card" style="--stagger:${idx}">
+                            <div class="deck-thumb"><img src="${thumb}" alt="${escapeHtml(d.title)}"></div>
+                            <div class="deck-body">
+                                <div class="deck-top">
+                                    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                                        <span class="badge-source">${escapeHtml(d.source || "Khác")}</span>
+                                        ${topicTag}
+                                    </div>
+                                    <span class="badge-count">${(d.slides || []).length} slide</span>
+                                </div>
+                                <h3 class="deck-title">${escapeHtml(d.title)}</h3>
+                                <p class="deck-desc">${escapeHtml(d.desc || "")}</p>
+                            </div>
+                            <div class="deck-actions">
+                                <button type="button" class="btn btn-primary btn-sm" data-action="view" data-id="${escapeHtml(d.id)}">Xem slide</button>
+                                <button type="button" class="btn btn-danger btn-sm ${isOwnerMode ? "" : "owner-locked"}" data-action="delete" data-id="${escapeHtml(d.id)}" aria-disabled="${isOwnerMode ? "false" : "true"}">Xóa</button>
+                            </div>
+                        </article>
+                    `;
+                }).join("");
+
+                if (pagination) {
+                    if (totalPages <= 1) { pagination.innerHTML = ""; }
+                    else {
+                        let html = `<button type="button" class="page-btn" data-page="${currentPage - 1}" ${currentPage === 1 ? "disabled" : ""}>← Trước</button>`;
+                        for (let p = 1; p <= totalPages; p++) {
+                            html += `<button type="button" class="page-btn ${p === currentPage ? "active" : ""}" data-page="${p}">${p}</button>`;
+                        }
+                        html += `<button type="button" class="page-btn" data-page="${currentPage + 1}" ${currentPage === totalPages ? "disabled" : ""}>Sau →</button>`;
+                        pagination.innerHTML = html;
+                    }
+                }
+            }
+
+            function renderTrash() {
+                const grid = byId("trashGrid");
+                const restoreAllBtn = byId("restoreAllTrashBtn");
+                const clearBtn = byId("clearTrashBtn");
+                updateTrashBadge();
+                if (!grid) return;
+
+                if (!trashDecks.length) {
+                    grid.innerHTML = `<div class="trash-empty" style="grid-column:1/-1;">Thùng rác đang trống.</div>`;
+                    if (restoreAllBtn) restoreAllBtn.style.display = "none";
+                    if (clearBtn) clearBtn.style.display = "none";
+                    return;
+                }
+                if (restoreAllBtn) restoreAllBtn.style.display = "inline-flex";
+                if (clearBtn) clearBtn.style.display = "inline-flex";
+
+                grid.innerHTML = trashDecks.map((d, idx) => {
+                    const thumb = (d.slides && d.slides[0]) || makeSlideSvg(d.title, d.source, "#6c7570");
+                    return `
+                        <article class="deck-card" style="--stagger:${idx}">
+                            <div class="deck-thumb"><img src="${thumb}" alt="${escapeHtml(d.title)}"></div>
+                            <div class="deck-body">
+                                <div class="deck-top">
+                                    <span class="badge-source">${escapeHtml(d.source || "Khác")}</span>
+                                    <span class="badge-count">${(d.slides || []).length} slide</span>
+                                </div>
+                                <h3 class="deck-title">${escapeHtml(d.title)}</h3>
+                                <p class="deck-desc">${escapeHtml(d.desc || "")}</p>
+                            </div>
+                            <div class="deck-actions">
+                                <button type="button" class="btn btn-primary btn-sm ${isOwnerMode ? "" : "owner-locked"}" data-trash-action="restore" data-id="${escapeHtml(d.id)}" aria-disabled="${isOwnerMode ? "false" : "true"}">Khôi phục</button>
+                                <button type="button" class="btn btn-danger btn-sm ${isOwnerMode ? "" : "owner-locked"}" data-trash-action="purge" data-id="${escapeHtml(d.id)}" aria-disabled="${isOwnerMode ? "false" : "true"}">Xóa vĩnh viễn</button>
+                            </div>
+                        </article>
+                    `;
+                }).join("");
+            }
+
+            function renderFeedback() {
+                const list = byId("feedbackList");
+                if (!list) return;
+                if (!feedbackItems.length) {
+                    list.innerHTML = `<div class="trash-empty">Chưa có góp ý nào. Hãy là người đầu tiên gửi góp ý!</div>`;
+                    return;
+                }
+                const ordered = feedbackItems.slice().sort((a, b) => Number(Boolean(b && b.pinned)) - Number(Boolean(a && a.pinned)));
+
+                list.innerHTML = ordered.map((item, idx) => {
+                    const reactions = item.reactions || {};
+                    const isSuggestion = item.type === "suggestion";
+                    const isPinned = Boolean(item.pinned);
+                    const tagHtml = isSuggestion
+                        ? `<span class="feedback-tag suggestion">${FEEDBACK_TYPE_ICONS.suggestion}<span>Gợi ý</span></span>`
+                        : `<span class="feedback-tag comment">${FEEDBACK_TYPE_ICONS.comment}<span>Góp ý</span></span>`;
+                    const pinBadgeHtml = isPinned ? `<span class="feedback-pin-badge">${PIN_ICON}<span>Đã ghim</span></span>` : "";
+                    const chipsHtml = PRIMARY_EMOJIS.concat(EXTRA_EMOJIS)
+                        .filter((em) => reactions[em] && reactions[em] > 0)
+                        .map((em) => `<button type="button" class="reaction-chip active" data-fb="${escapeHtml(item.id)}" data-emoji="${em}">${em} <span>${Number(reactions[em])}</span></button>`)
+                        .join("");
+                    const primaryPickers = PRIMARY_EMOJIS.map((em) => `<button type="button" class="emoji-pick-btn" data-fb="${escapeHtml(item.id)}" data-emoji="${em}">${em}</button>`).join("");
+                    const extraPickers = EXTRA_EMOJIS.map((em) => `<button type="button" class="emoji-pick-btn extra-emoji" style="display:none;" data-fb="${escapeHtml(item.id)}" data-emoji="${em}">${em}</button>`).join("");
+
+                    return `
+                        <article class="feedback-item${isPinned ? " is-pinned" : ""}${item.id === lastPinnedId ? " pin-pop" : ""}" style="--stagger:${idx}">
+                            <div class="feedback-meta">
+                                <div class="feedback-meta-left">
+                                    <strong>${escapeHtml(item.author || "Khách")}</strong>
+                                    ${tagHtml}
+                                    ${pinBadgeHtml}
+                                </div>
+                                <div class="feedback-meta-right">
+                                    <button type="button" class="feedback-pin-btn${isPinned ? " active" : ""}${isOwnerMode ? "" : " owner-locked"}" data-toggle-pin="${escapeHtml(item.id)}" aria-pressed="${isPinned ? "true" : "false"}" aria-disabled="${isOwnerMode ? "false" : "true"}">
+                                        ${PIN_ICON}
+                                        <span>${isPinned ? "Bỏ ghim" : "Ghim"}</span>
+                                    </button>
+                                    <span>${escapeHtml(item.createdAt || "")}</span>
+                                </div>
+                            </div>
+                            <p class="feedback-text">${escapeHtml(item.text || "")}</p>
+                            <div class="reaction-row">
+                                ${chipsHtml}
+                                <button type="button" class="reaction-more-btn" data-toggle-popover="${escapeHtml(item.id)}" title="Thêm cảm xúc">+</button>
+                            </div>
+                            <div class="reaction-popover" id="popover-${escapeHtml(item.id)}">
+                                ${primaryPickers}
+                                ${extraPickers}
+                                <button type="button" class="reaction-more-btn" data-expand-popover="${escapeHtml(item.id)}">+6</button>
+                            </div>
+                        </article>
+                    `;
+                }).join("");
+                lastPinnedId = null;
+            }
+
+            async function syncActiveDeckToStorage() {
+                if (!activeViewerDeck) return;
+                const idx = decks.findIndex((d) => d.id === activeViewerDeck.id);
+                if (idx !== -1) {
+                    decks[idx] = { ...activeViewerDeck, slides: (activeViewerDeck.slides || []).slice() };
+                    activeViewerDeck = decks[idx];
+                    saveDecksLocal(decks);
+                    renderDecks();
+                    if (canAutoSyncApi()) {
+                        try {
+                            await apiRequest(`/api/decks/${encodeURIComponent(activeViewerDeck.id)}`, { method: "PATCH", body: { slides: activeViewerDeck.slides } });
+                        } catch (_) {}
+                    }
+                }
+            }
+
+            function updateViewerSlide(direction) {
+                if (!activeViewerDeck) return;
+                const slides = activeViewerDeck.slides || [];
+                const img = byId("viewerImg");
+                const counter = byId("viewerCounter");
+                const strip = byId("slideStrip");
+                const manageList = byId("slideManageList");
+
+                if (!slides.length) {
+                    if (img) {
+                        img.classList.remove("slide-anim-next", "slide-anim-prev");
+                        img.src = makeSlideSvg(activeViewerDeck.title, "Chưa có slide nào", "#6c7570");
+                    }
+                    if (counter) counter.textContent = "0 / 0 slide";
+                    if (strip) strip.innerHTML = "";
+                    if (manageList) manageList.innerHTML = `<div class="trash-empty" style="grid-column:1/-1;padding:18px;">Chưa có slide nào.</div>`;
+                    return;
+                }
+
+                activeSlideIndex = Math.max(0, Math.min(activeSlideIndex, slides.length - 1));
+                if (img) {
+                    img.src = slides[activeSlideIndex];
+                    if (direction === "next" || direction === "prev") {
+                        img.classList.remove("slide-anim-next", "slide-anim-prev");
+                        void img.offsetWidth;
+                        img.classList.add(direction === "prev" ? "slide-anim-prev" : "slide-anim-next");
+                    }
+                }
+                if (counter) counter.textContent = `${activeSlideIndex + 1} / ${slides.length} slide`;
+
+                if (strip) {
+                    strip.innerHTML = slides.map((s, i) => `
+                        <button type="button" class="slide-thumb-btn ${i === activeSlideIndex ? "active" : ""}" data-thumb-idx="${i}">
+                            <img src="${s}" alt="Slide ${i + 1}">
+                            <span>Trang ${i + 1}</span>
+                        </button>
+                    `).join("");
+                }
+
+                if (manageList) {
+                    manageList.innerHTML = slides.map((s, i) => `
+                        <div class="slide-manage-card ${i === activeSlideIndex ? "is-current" : ""}">
+                            <img src="${s}" alt="Slide ${i + 1}" data-manage-select="${i}" style="cursor:pointer;">
+                            <div class="slide-manage-row">
+                                <span class="slide-manage-label">Trang ${i + 1}</span>
+                                <div class="slide-manage-btns">
+                                    <button type="button" class="btn btn-sm ${isOwnerMode ? "" : "owner-locked"}" style="padding:3px 7px;" data-manage-move="up" data-idx="${i}" ${i === 0 ? "disabled" : ""} aria-disabled="${isOwnerMode ? "false" : "true"}" title="Chuyển lên">↑</button>
+                                    <button type="button" class="btn btn-sm ${isOwnerMode ? "" : "owner-locked"}" style="padding:3px 7px;" data-manage-move="down" data-idx="${i}" ${i === slides.length - 1 ? "disabled" : ""} aria-disabled="${isOwnerMode ? "false" : "true"}" title="Chuyển xuống">↓</button>
+                                    <button type="button" class="btn btn-danger btn-sm ${isOwnerMode ? "" : "owner-locked"}" style="padding:3px 7px;" data-manage-delete="${i}" aria-disabled="${isOwnerMode ? "false" : "true"}" title="Xóa slide">×</button>
+                                </div>
+                            </div>
+                        </div>
+                    `).join("");
+                }
+            }
+
+            function showPage(pageId) {
+                const shell = byId("libraryShell");
+                const viewer = byId("viewerPage");
+                const trash = byId("trashPage");
+                const dl = byId("downloadPage");
+                if (shell) shell.style.display = pageId === "library" ? "" : "none";
+                if (viewer) viewer.classList.toggle("active", pageId === "viewer");
+                if (trash) trash.classList.toggle("active", pageId === "trash");
+                if (dl) dl.classList.toggle("active", pageId === "download");
+            }
+
+            function openViewer(deck, startIdx) {
+                if (!deck) return;
+                activeViewerDeck = deck;
+                activeDownloadDeck = deck;
+                activeSlideIndex = Number(startIdx) || 0;
+                const titleEl = byId("viewerTitle");
+                const badgeEl = byId("viewerSourceBadge");
+                if (titleEl) titleEl.textContent = deck.title || "Trình xem slide";
+                if (badgeEl) badgeEl.textContent = deck.source || "Slide";
+
+                const linkBtn = byId("viewerDownloadLinkBtn");
+                const linkMenu = byId("viewerLinkMenu");
+                const openExtBtn = byId("openViewerLinkExternalBtn");
+                if (linkMenu) linkMenu.classList.remove("open");
+                if (linkBtn) {
+                    const safeUrl = sanitizeExternalUrl(deck.downloadUrl);
+                    linkBtn.disabled = false;
+                    linkBtn.setAttribute("aria-disabled", "false");
+                    linkBtn.setAttribute("aria-expanded", "false");
+                    linkBtn.title = safeUrl ? "Tùy chọn liên kết" : "Bài thuyết trình này chưa có liên kết";
+                    if (openExtBtn) openExtBtn.href = safeUrl || "#";
+                }
+
+                showPage("viewer");
+                updateViewerSlide();
+                const targetHash = "#slide/" + encodeURIComponent(deck.id);
+                if (window.location.hash !== targetHash) history.replaceState(null, "", targetHash);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+
+            function closeViewer() {
+                activeViewerDeck = null;
+                showPage("library");
+                if ((window.location.hash || "").startsWith("#slide/")) history.replaceState(null, "", "#");
+            }
+
+            function openTrashPage() {
+                showPage("trash");
+                renderTrash();
+                if (window.location.hash !== "#trash") history.replaceState(null, "", "#trash");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+
+            function closeTrashPage() {
+                showPage("library");
+                if (window.location.hash === "#trash") history.replaceState(null, "", "#");
+            }
+
+            function hideNoLinkNotice() {
+                const overlay = byId("noLinkOverlay");
+                if (!overlay) return;
+                clearTimeout(noLinkTimer);
+                overlay.classList.remove("open");
+                overlay.setAttribute("aria-hidden", "true");
+            }
+
+            function showNoLinkNotice() {
+                const btn = byId("viewerDownloadLinkBtn");
+                if (btn) { btn.classList.remove("btn-shake"); void btn.offsetWidth; btn.classList.add("btn-shake"); }
+                const overlay = byId("noLinkOverlay");
+                if (!overlay) return;
+                clearTimeout(noLinkTimer);
+                overlay.classList.remove("open");
+                void overlay.offsetWidth;
+                overlay.classList.add("open");
+                overlay.setAttribute("aria-hidden", "false");
+                noLinkTimer = setTimeout(hideNoLinkNotice, 2600);
+            }
+
+            function triggerDownloadHref(href, filename) {
+                const a = document.createElement("a");
+                a.href = href;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            }
+
+            function buildOfflineDeckHtml(deck) {
+                const safeTitle = escapeHtml(deck.title || "Bai thuyet trinh");
+                const slidesJson = JSON.stringify(deck.slides || []).replace(/</g, "\\u003c");
+                return `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${safeTitle}</title><style>body{margin:0;padding:24px;background:#141715;color:#eef1ee;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:16px}.stage{width:min(1040px,100%);aspect-ratio:16/9;background:#1c201d;border-radius:14px;overflow:hidden;border:1px solid #313833}.stage img{width:100%;height:100%;object-fit:contain;display:block}.bar{display:flex;gap:12px;align-items:center}button{padding:10px 16px;border-radius:10px;border:1px solid #313833;background:#232824;color:#eef1ee;font-weight:600;cursor:pointer}</style></head><body><h1 style="margin:0;font-size:1.2rem;">${safeTitle}</h1><div class="stage"><img id="sImg" alt="Slide"></div><div class="bar"><button id="prev">← Trước</button><span id="cnt"></span><button id="next">Sau →</button></div><script>const slides=${slidesJson};let i=0;const img=document.getElementById("sImg"),cnt=document.getElementById("cnt");function render(){if(!slides.length){cnt.textContent="0 / 0";return;}img.src=slides[i];cnt.textContent=(i+1)+" / "+slides.length;}document.getElementById("prev").onclick=()=>{if(!slides.length)return;i=(i-1+slides.length)%slides.length;render();};document.getElementById("next").onclick=()=>{if(!slides.length)return;i=(i+1)%slides.length;render();};render();<\/script></body></html>`;
+            }
+
+            function downloadDeckBundle(deck) {
+                if (!deck) return;
+                const blob = new Blob([buildOfflineDeckHtml(deck)], { type: "text/html;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const slug = (deck.title || "bai-thuyet-trinh").toLowerCase().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "bai-thuyet-trinh";
+                triggerDownloadHref(url, `${slug}.html`);
+                setTimeout(() => URL.revokeObjectURL(url), 1500);
+                showToast("Đang tải bài thuyết trình (.html)");
+            }
+
+            function renderDownloadPage(deck) {
+                if (!deck) return;
+                const slides = deck.slides || [];
+                const pageTitle = byId("downloadPageTitle");
+                const sourceBadge = byId("downloadSourceBadge");
+                const heading = byId("downloadDeckHeading");
+                const desc = byId("downloadDeckDesc");
+                const countEl = byId("downloadSlideCount");
+                const coverImg = byId("downloadCoverImg");
+                const shareInput = byId("downloadShareUrlInput");
+                const grid = byId("downloadSlideGrid");
+
+                if (pageTitle) pageTitle.textContent = "Tải: " + (deck.title || "Bài thuyết trình");
+                if (sourceBadge) sourceBadge.textContent = deck.source || "Slide";
+                if (heading) heading.textContent = deck.title || "Bài thuyết trình";
+                if (desc) desc.textContent = deck.desc || "Tải toàn bộ slide hoặc từng trang về máy.";
+                if (countEl) countEl.textContent = `${slides.length} slide`;
+                if (coverImg) coverImg.src = slides[0] || makeSlideSvg(deck.title, deck.source, "#1d5c4a");
+                if (shareInput) {
+                    const customUrl = sanitizeExternalUrl(deck.downloadUrl);
+                    shareInput.value = customUrl || (window.location.href.split("#")[0] + "#download/" + encodeURIComponent(deck.id));
+                }
+                if (!grid) return;
+                if (!slides.length) {
+                    grid.innerHTML = `<div class="trash-empty" style="grid-column:1/-1;">Chưa có slide để tải.</div>`;
+                    return;
+                }
+                grid.innerHTML = slides.map((src, idx) => `
+                    <div class="download-slide-card" style="--stagger:${idx}">
+                        <img src="${src}" alt="Slide ${idx + 1}">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                            <span class="slide-manage-label">Trang ${idx + 1}</span>
+                            <button type="button" class="btn btn-sm" data-dl-slide="${idx}">Tải ảnh</button>
+                        </div>
+                    </div>
+                `).join("");
+            }
+
+            function openDownloadPage(deck) {
+                if (!deck) return;
+                activeDownloadDeck = deck;
+                showPage("download");
+                renderDownloadPage(deck);
+                const targetHash = "#download/" + encodeURIComponent(deck.id);
+                if (window.location.hash !== targetHash) history.replaceState(null, "", targetHash);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+
+            function closeDownloadPage() {
+                const deck = activeDownloadDeck || activeViewerDeck;
+                if (deck) openViewer(deck, activeSlideIndex);
+                else {
+                    showPage("library");
+                    if ((window.location.hash || "").startsWith("#download/")) history.replaceState(null, "", "#");
+                }
+            }
+
+            function splitImageFileIntoSlides(file) {
+                return new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        const dataUrl = typeof reader.result === "string" ? reader.result : null;
+                        if (!dataUrl || file.type === "image/svg+xml") return resolve(dataUrl ? [dataUrl] : []);
+                        const img = new Image();
+                        img.onload = () => {
+                            const w = img.naturalWidth || img.width;
+                            const h = img.naturalHeight || img.height;
+                            if (!w || !h || h < w * 1.15) return resolve([dataUrl]);
+                            const sliceHeight = Math.round((w * 9) / 16);
+                            const count = Math.ceil(h / sliceHeight);
+                            if (count <= 1) return resolve([dataUrl]);
+                            const out = [];
+                            const canvas = document.createElement("canvas");
+                            const ctx = canvas.getContext("2d");
+                            for (let i = 0; i < count; i++) {
+                                const sy = i * sliceHeight;
+                                const sh = Math.min(sliceHeight, h - sy);
+                                if (sh < 24) continue;
+                                canvas.width = w;
+                                canvas.height = sh;
+                                ctx.clearRect(0, 0, w, sh);
+                                ctx.drawImage(img, 0, sy, w, sh, 0, 0, w, sh);
+                                out.push(canvas.toDataURL("image/jpeg", 0.9));
+                            }
+                            resolve(out.length ? out : [dataUrl]);
+                        };
+                        img.onerror = () => resolve([dataUrl]);
+                        img.src = dataUrl;
+                    };
+                    reader.onerror = () => resolve([]);
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            async function readPdfFileAsSlides(file) {
+                try {
+                    const pdfjs = window.pdfjsLib;
+                    if (!pdfjs || typeof pdfjs.getDocument !== "function") {
+                        showToast("Không tải được bộ đọc PDF, thử chọn tệp ảnh");
+                        return [];
+                    }
+                    if (pdfjs.GlobalWorkerOptions && !pdfjs.GlobalWorkerOptions.workerSrc) {
+                        pdfjs.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+                    }
+                    const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+                    const slides = [];
+                    const maxPages = Math.min(pdf.numPages || 0, 40);
+                    for (let pageNum = 1; pageNum <= maxPages; pageNum++) {
+                        const page = await pdf.getPage(pageNum);
+                        const viewport = page.getViewport({ scale: 1.35 });
+                        const canvas = document.createElement("canvas");
+                        canvas.width = Math.max(1, Math.floor(viewport.width));
+                        canvas.height = Math.max(1, Math.floor(viewport.height));
+                        await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+                        slides.push(canvas.toDataURL("image/jpeg", 0.88));
+                    }
+                    return slides;
+                } catch (_) {
+                    showToast("Có lỗi khi tách trang PDF");
+                    return [];
+                }
+            }
+
+            async function readFilesAsDataUrls(fileList) {
+                const files = Array.from(fileList || []).sort((a, b) => (a.name || "").localeCompare(b.name || "", undefined, { numeric: true, sensitivity: "base" }));
+                const results = [];
+                for (const file of files) {
+                    const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name || "");
+                    if (isPdf) results.push(...(await readPdfFileAsSlides(file)));
+                    else if ((file.type || "").startsWith("image/")) results.push(...(await splitImageFileIntoSlides(file)));
+                }
+                return results;
+            }
+
+            async function handleSlideFiles(files) {
+                if (!activeViewerDeck) return;
+                const added = await readFilesAsDataUrls(files);
+                if (!added.length) return showToast("Vui lòng chọn tệp ảnh hoặc PDF hợp lệ");
+                activeViewerDeck.slides = (activeViewerDeck.slides || []).concat(added);
+                activeSlideIndex = activeViewerDeck.slides.length - added.length;
+                await syncActiveDeckToStorage();
+                updateViewerSlide();
+                showToast(`Đã tự tách và thêm ${added.length} slide`);
+            }
+
+            async function toggleReaction(fbId, emoji, triggerEl) {
+                const item = feedbackItems.find((f) => f.id === fbId);
+                if (!item) return;
+                item.reactions = item.reactions || {};
+                const nextCount = (item.reactions[emoji] || 0) + 1;
+                item.reactions[emoji] = nextCount;
+                saveFeedbackLocal(feedbackItems);
+
+                const row = triggerEl && triggerEl.closest(".feedback-item") ? triggerEl.closest(".feedback-item").querySelector(".reaction-row") : null;
+                if (row) {
+                    let chip = row.querySelector(`.reaction-chip[data-fb="${fbId}"][data-emoji="${emoji}"]`);
+                    if (!chip) {
+                        chip = document.createElement("button");
+                        chip.type = "button";
+                        chip.className = "reaction-chip active";
+                        chip.setAttribute("data-fb", fbId);
+                        chip.setAttribute("data-emoji", emoji);
+                        chip.innerHTML = `${emoji} <span>${nextCount}</span>`;
+                        row.insertBefore(chip, row.querySelector(`[data-toggle-popover="${fbId}"]`) || null);
+                    } else {
+                        chip.classList.add("active");
+                        const span = chip.querySelector("span");
+                        if (span) span.textContent = String(nextCount);
+                    }
+                    chip.classList.remove("pop");
+                    void chip.offsetWidth;
+                    chip.classList.add("pop");
+                }
+
+                if (canAutoSyncApi()) {
+                    try { await apiRequest(`/api/feedbacks/${encodeURIComponent(fbId)}/react`, { method: "POST", body: { emoji } }); } catch (_) {}
+                }
+            }
+
+            async function hydrateStorageFromIdb() {
+                const [dbDecks, dbTrash, dbFeedback, dbOwnerSession] = await Promise.all([
+                    idbGet(STORAGE_DECKS_KEY),
+                    idbGet(STORAGE_TRASH_KEY),
+                    idbGet(STORAGE_FB_KEY),
+                    idbGet(STORAGE_OWNER_SESSION_KEY)
+                ]);
+                let changed = false;
+                if (Array.isArray(dbDecks) && dbDecks.length) { decks = normalizeDecks(dbDecks); changed = true; }
+                if (Array.isArray(dbTrash)) { trashDecks = dbTrash; changed = true; }
+                if (Array.isArray(dbFeedback) && dbFeedback.length) { feedbackItems = normalizeFeedback(dbFeedback); changed = true; }
+                if (isValidOwnerSession(dbOwnerSession)) { ownerSession = dbOwnerSession; isOwnerMode = true; changed = true; }
+                if (changed) {
+                    applyOwnerPermissionsUI();
+                    renderDecks();
+                    updateTrashBadge();
+                    renderTrash();
+                    renderFeedback();
+                    updateViewerSlide();
+                }
+            }
+
+            function syncFromHash() {
+                const h = window.location.hash || "";
+                if (h === "#trash") return openTrashPage();
+                if (h.startsWith("#download/")) {
+                    const id = decodeURIComponent(h.slice(10));
+                    const deck = decks.find((d) => d.id === id) || trashDecks.find((d) => d.id === id);
+                    if (deck) return openDownloadPage(deck);
+                }
+                if (h.startsWith("#slide/")) {
+                    const id = decodeURIComponent(h.slice(7));
+                    const deck = decks.find((d) => d.id === id);
+                    if (deck) return openViewer(deck, 0);
+                }
+                showPage("library");
+            }
+
+            /* Theme & Notice */
+            ["themeToggleLibraryBtn", "themeToggleViewerBtn", "themeToggleTrashBtn", "themeToggleDownloadBtn"].forEach((id) => {
+                const btn = byId(id);
+                if (btn) btn.addEventListener("click", toggleTheme);
+            });
+
+            const noticeBtn = byId("noticeBtn");
+            if (noticeBtn) {
+                noticeBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const pop = byId("noticePopover");
+                    if (!pop) return;
+                    const willOpen = !pop.classList.contains("open");
+                    closeAllFilterPopovers();
+                    pop.classList.toggle("open", willOpen);
+                    noticeBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+                });
+            }
+            const closeNoticeBtn = byId("closeNoticeBtn");
+            if (closeNoticeBtn) closeNoticeBtn.addEventListener("click", closeNoticePopover);
+            const ackNoticeBtn = byId("ackNoticeBtn");
+            if (ackNoticeBtn) {
+                ackNoticeBtn.addEventListener("click", () => {
+                    try { localStorage.setItem(STORAGE_NOTICE_ACK_KEY, "1"); } catch (_) {}
+                    syncNoticeDot();
+                    closeNoticePopover();
+                    showToast("Đã đánh dấu đã xem thông báo");
+                });
+            }
+
+            /* Owner OTP Auth */
+            const ownerAuthBtn = byId("ownerAuthBtn");
+            if (ownerAuthBtn) {
+                ownerAuthBtn.addEventListener("click", () => {
+                    if (isOwnerMode) {
+                        saveOwnerSession(null);
+                        applyOwnerPermissionsUI();
+                        renderDecks();
+                        renderTrash();
+                        renderFeedback();
+                        updateViewerSlide();
+                        showToast("Đã khóa quyền Chủ web");
+                    } else {
+                        openOwnerLoginModal();
+                    }
+                });
+            }
+            const closeOwnerLoginBtn = byId("closeOwnerLoginBtn");
+            if (closeOwnerLoginBtn) closeOwnerLoginBtn.addEventListener("click", () => closeModal("ownerLoginModal"));
+            const cancelOwnerLoginBtn = byId("cancelOwnerLoginBtn");
+            if (cancelOwnerLoginBtn) cancelOwnerLoginBtn.addEventListener("click", () => closeModal("ownerLoginModal"));
+
+            const sendOtpBtn = byId("sendOtpBtn");
+            if (sendOtpBtn) {
+                sendOtpBtn.addEventListener("click", async () => {
+                    if (isOtpSending || otpCooldownLeft > 0) return;
+                    const errEl = byId("ownerLoginError");
+                    const apiInput = byId("ownerApiBaseInput");
+                    const gmailInput = byId("ownerGmailInput");
+                    const rawApi = ((apiInput && apiInput.value) || "").trim();
+                    const email = ((gmailInput && gmailInput.value) || "").trim().toLowerCase();
+
+                    if (rawApi) {
+                        const saved = saveApiBaseUrl(rawApi);
+                        if (!saved) {
+                            if (errEl) { errEl.textContent = "API Base URL phải bắt đầu bằng http:// hoặc https://."; errEl.style.display = "block"; }
+                            return;
+                        }
+                    } else {
+                        saveApiBaseUrl("");
+                    }
+
+                    if (!/^[a-z0-9._%+-]+@gmail\.com$/i.test(email)) {
+                        if (errEl) { errEl.textContent = "Vui lòng nhập địa chỉ Gmail hợp lệ (@gmail.com)."; errEl.style.display = "block"; }
+                        if (gmailInput) gmailInput.focus();
+                        return;
+                    }
+
+                    if (errEl) errEl.style.display = "none";
+                    isOtpSending = true;
+                    syncOtpUi();
+
+                    try {
+                        const res = await requestOtpFromBackend(email);
+                        otpTargetEmail = email;
+                        otpExpiresAt = Date.now() + Math.max(30, Number(res && res.expiresInSec) || 180) * 1000;
+                        startOtpCountdown(OTP_RESEND_COOLDOWN_SEC);
+                        const otpInput = byId("ownerOtpInput");
+                        if (otpInput) otpInput.focus();
+                        showToast(`Đã gửi OTP tới ${email}`);
+                    } catch (err) {
+                        if (errEl) { errEl.textContent = (err && err.message) || "Không gửi được OTP."; errEl.style.display = "block"; }
+                        showToast("Gửi OTP thất bại");
+                    } finally {
+                        isOtpSending = false;
+                        syncOtpUi();
+                    }
+                });
+            }
+
+            const ownerLoginForm = byId("ownerLoginForm");
+            if (ownerLoginForm) {
+                ownerLoginForm.addEventListener("submit", async (e) => {
+                    e.preventDefault();
+                    const errEl = byId("ownerLoginError");
+                    const showErr = (msg) => { if (errEl) { errEl.textContent = msg; errEl.style.display = "block"; } };
+
+                    const apiInput = byId("ownerApiBaseInput");
+                    const rawApi = ((apiInput && apiInput.value) || "").trim();
+                    if (rawApi) {
+                        const saved = saveApiBaseUrl(rawApi);
+                        if (!saved) return showErr("API Base URL phải bắt đầu bằng http:// hoặc https://.");
+                    } else {
+                        saveApiBaseUrl("");
+                    }
+
+                    const email = ((byId("ownerGmailInput") && byId("ownerGmailInput").value) || "").trim().toLowerCase();
+                    const otp = ((byId("ownerOtpInput") && byId("ownerOtpInput").value) || "").trim();
+                    if (!/^[a-z0-9._%+-]+@gmail\.com$/i.test(email)) return showErr("Vui lòng nhập Gmail hợp lệ (@gmail.com).");
+                    if (!otpTargetEmail || otpTargetEmail !== email) return showErr("Hãy bấm 'Gửi OTP' trước khi xác nhận.");
+                    if (otpExpiresAt && Date.now() > otpExpiresAt) { syncOtpUi(); return showErr("Mã OTP đã hết hạn."); }
+                    if (!/^\d{6}$/.test(otp)) return showErr("Vui lòng nhập đủ 6 chữ số OTP.");
+
+                    const submitBtn = byId("submitOtpLoginBtn");
+                    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Đang xác minh..."; }
+                    let token = "";
+                    try {
+                        const verified = await verifyOtpWithBackend(email, otp);
+                        token = (verified && verified.token) || "";
+                    } catch (err) {
+                        return showErr((err && err.message) || "Xác minh OTP thất bại.");
+                    } finally {
+                        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Xác nhận OTP"; }
+                    }
+
+                    saveOwnerSession({ verified: true, method: "otp", email, token, verifiedAt: Date.now() });
+                    closeModal("ownerLoginModal");
+                    applyOwnerPermissionsUI();
+                    renderDecks();
+                    renderTrash();
+                    renderFeedback();
+                    updateViewerSlide();
+                    showToast("Đã xác thực Chủ web thành công");
+                });
+            }
+
+            /* Tabs & filters */
+            document.querySelectorAll(".nav-tab").forEach((tab) => {
+                tab.addEventListener("click", () => {
+                    const target = tab.getAttribute("data-tab");
+                    document.querySelectorAll(".nav-tab").forEach((t) => t.classList.toggle("active", t === tab));
+                    const libView = byId("libraryView");
+                    const fbView = byId("feedbackView");
+                    if (!libView || !fbView) return;
+                    const showEl = target === "library" ? libView : fbView;
+                    const hideEl = target === "library" ? fbView : libView;
+                    hideEl.style.display = "none";
+                    hideEl.classList.remove("tab-panel-anim");
+                    showEl.style.display = "";
+                    void showEl.offsetWidth;
+                    showEl.classList.add("tab-panel-anim");
+                });
+            });
+
+            ["searchInput", "categorySelect", "topicSelect", "lengthSelect"].forEach((id) => {
+                const el = byId(id);
+                if (el) el.addEventListener(id === "searchInput" ? "input" : "change", () => { currentPage = 1; syncFilterChipsUI(); renderDecks(); });
+            });
+
+            const FILTER_CHIP_CONFIG = [
+                {
+                    group: "source", selectId: "categorySelect", btnId: "sourceChipBtn", popoverId: "sourcePopover", valueId: "sourceChipValue",
+                    options: ["all", "Canva", "Google Slide", "PowerPoint", "Pitch", "Keynote", "Figma", "Notion", "Gamma", "Khác"].map((v) => ({ value: v, label: v === "all" ? "Tất cả" : v }))
+                },
+                {
+                    group: "topic", selectId: "topicSelect", btnId: "topicChipBtn", popoverId: "topicPopover", valueId: "topicChipValue",
+                    options: ["all", "Văn học", "Toán học", "Vật lý", "Địa lý", "Lịch sử", "Khoa học viễn tưởng", "Hóa học", "Sinh học", "Tin học", "Ngoại ngữ", "Kinh tế", "Nghệ thuật", "Khác"].map((v) => ({ value: v, label: v === "all" ? "Tất cả" : v }))
+                },
+                {
+                    group: "length", selectId: "lengthSelect", btnId: "lengthChipBtn", popoverId: "lengthPopover", valueId: "lengthChipValue",
+                    options: [
+                        { value: "all", label: "Tất cả" },
+                        { value: "1-10", label: "1 → 10 slide" },
+                        { value: "11-20", label: "11 → 20 slide" },
+                        { value: "21-30", label: "21 → 30 slide" },
+                        { value: "31-50", label: "31 → 50 slide" },
+                        { value: "51+", label: "Trên 50 slide" }
+                    ]
+                }
+            ];
+
+            function closeAllFilterPopovers(exceptId) {
+                FILTER_CHIP_CONFIG.forEach((cfg) => {
+                    if (cfg.popoverId === exceptId) return;
+                    const pop = byId(cfg.popoverId);
+                    const btn = byId(cfg.btnId);
+                    if (pop) pop.classList.remove("open");
+                    if (btn) btn.setAttribute("aria-expanded", "false");
+                });
+            }
+
+            function syncFilterChipsUI() {
+                let anyActive = false;
+                FILTER_CHIP_CONFIG.forEach((cfg) => {
+                    const select = byId(cfg.selectId);
+                    const btn = byId(cfg.btnId);
+                    const valueEl = byId(cfg.valueId);
+                    const pop = byId(cfg.popoverId);
+                    const currentVal = (select && select.value) || "all";
+                    const matched = cfg.options.find((o) => o.value === currentVal) || cfg.options[0];
+                    const isActive = currentVal !== "all";
+                    if (isActive) anyActive = true;
+                    if (btn) btn.classList.toggle("is-active", isActive);
+                    if (valueEl) valueEl.textContent = matched.label;
+                    if (pop) {
+                        pop.innerHTML = cfg.options.map((opt) => {
+                            const selected = opt.value === currentVal;
+                            return `<button type="button" class="filter-option${selected ? " selected" : ""}" role="option" aria-selected="${selected ? "true" : "false"}" data-filter-select="${cfg.selectId}" data-filter-value="${escapeHtml(opt.value)}"><span>${escapeHtml(opt.label)}</span><span>${selected ? "✓" : ""}</span></button>`;
+                        }).join("");
+                    }
+                });
+                const resetBtn = byId("resetFiltersBtn");
+                if (resetBtn) resetBtn.style.display = anyActive ? "inline-flex" : "none";
+            }
+
+            FILTER_CHIP_CONFIG.forEach((cfg) => {
+                const btn = byId(cfg.btnId);
+                const pop = byId(cfg.popoverId);
+                if (btn && pop) {
+                    btn.addEventListener("click", (e) => {
+                        e.stopPropagation();
+                        closeNoticePopover();
+                        const willOpen = !pop.classList.contains("open");
+                        closeAllFilterPopovers(cfg.popoverId);
+                        pop.classList.toggle("open", willOpen);
+                        btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+                    });
+                    pop.addEventListener("click", (e) => {
+                        const optBtn = e.target.closest("button[data-filter-select]");
+                        if (!optBtn) return;
+                        const select = byId(optBtn.getAttribute("data-filter-select"));
+                        if (select) { select.value = optBtn.getAttribute("data-filter-value") || "all"; select.dispatchEvent(new Event("change")); }
+                        closeAllFilterPopovers();
+                    });
+                }
+            });
+
+            const resetFiltersBtn = byId("resetFiltersBtn");
+            if (resetFiltersBtn) {
+                resetFiltersBtn.addEventListener("click", () => {
+                    FILTER_CHIP_CONFIG.forEach((cfg) => { const select = byId(cfg.selectId); if (select) select.value = "all"; });
+                    currentPage = 1;
+                    syncFilterChipsUI();
+                    renderDecks();
+                    showToast("Đã đặt lại bộ lọc");
+                });
+            }
+
+            document.addEventListener("click", (e) => {
+                if (!e.target.closest(".filter-chip-wrap")) closeAllFilterPopovers();
+                if (!e.target.closest(".notice-wrap")) closeNoticePopover();
+                const linkBtn = byId("viewerDownloadLinkBtn");
+                const linkMenu = byId("viewerLinkMenu");
+                if (linkMenu && linkMenu.classList.contains("open") && !e.target.closest("#viewerLinkMenu") && !e.target.closest("#viewerDownloadLinkBtn")) {
+                    linkMenu.classList.remove("open");
+                    if (linkBtn) linkBtn.setAttribute("aria-expanded", "false");
+                }
+            });
+
+            const deckPagination = byId("deckPagination");
+            if (deckPagination) {
+                deckPagination.addEventListener("click", (e) => {
+                    const btn = e.target.closest("button[data-page]");
+                    if (!btn || btn.disabled) return;
+                    currentPage = Number(btn.getAttribute("data-page")) || 1;
+                    renderDecks();
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                });
+            }
+
+            const deckGrid = byId("deckGrid");
+            if (deckGrid) {
+                deckGrid.addEventListener("click", async (e) => {
+                    const btn = e.target.closest("button[data-action]");
+                    if (!btn) return;
+                    const id = btn.getAttribute("data-id");
+                    const deck = decks.find((d) => d.id === id);
+                    if (!deck) return;
+                    if (btn.getAttribute("data-action") === "view") return openViewer(deck, 0);
+                    if (!requireOwner("bỏ bài thuyết trình vào thùng rác")) return;
+                    decks = decks.filter((d) => d.id !== id);
+                    trashDecks.unshift(deck);
+                    saveDecksLocal(decks);
+                    saveTrashLocal(trashDecks);
+                    renderDecks();
+                    updateTrashBadge();
+                    showToast("Đã chuyển vào Thùng rác");
+                    if (canAutoSyncApi()) {
+                        try { await apiRequest(`/api/decks/${encodeURIComponent(id)}/trash`, { method: "POST" }); } catch (_) {}
+                    }
+                });
+            }
+
+            const openAddDeckBtn = byId("openAddDeckBtn");
+            if (openAddDeckBtn) openAddDeckBtn.addEventListener("click", () => { if (requireOwner("thêm bài thuyết trình")) openModal("addDeckModal"); });
+            const closeAddDeckBtn = byId("closeAddDeckBtn");
+            if (closeAddDeckBtn) closeAddDeckBtn.addEventListener("click", () => closeModal("addDeckModal"));
+            const cancelAddDeckBtn = byId("cancelAddDeckBtn");
+            if (cancelAddDeckBtn) cancelAddDeckBtn.addEventListener("click", () => closeModal("addDeckModal"));
+
+            const addDeckForm = byId("addDeckForm");
+            if (addDeckForm) {
+                addDeckForm.addEventListener("submit", async (e) => {
+                    e.preventDefault();
+                    if (!requireOwner("thêm bài thuyết trình")) return;
+                    const title = ((byId("deckTitleInput") && byId("deckTitleInput").value) || "").trim();
+                    if (!title) return;
+                    const source = (byId("deckSourceInput") && byId("deckSourceInput").value) || "Khác";
+                    const topic = (byId("deckTopicInput") && byId("deckTopicInput").value) || "Khác";
+                    const desc = ((byId("deckDescInput") && byId("deckDescInput").value) || "").trim();
+                    const downloadUrl = ((byId("deckLinkInput") && byId("deckLinkInput").value) || "").trim();
+                    const filesInput = byId("deckFilesInput");
+                    const submitBtn = byId("submitAddDeckBtn");
+
+                    let slides = [];
+                    if (filesInput && filesInput.files && filesInput.files.length > 0) {
+                        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Đang tách slide..."; }
+                        try { slides = await readFilesAsDataUrls(filesInput.files); }
+                        finally { if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Lưu bài"; } }
+                    }
+                    if (!slides.length) {
+                        slides = [makeSlideSvg(title, `Trang 1 • ${source} • ${topic}`, "#1d5c4a"), makeSlideSvg("Nội dung chính", "Trang 2 • Tổng quan", "#2b6cb0")];
+                    }
+
+                    const newDeck = { id: "deck-" + Date.now(), title, source, topic, desc: desc || "Bài thuyết trình mới thêm vào thư viện.", downloadUrl, slides };
+                    decks.unshift(newDeck);
+                    saveDecksLocal(decks);
+                    e.target.reset();
+                    closeModal("addDeckModal");
+                    currentPage = 1;
+                    renderDecks();
+                    showToast(`Đã thêm bài thuyết trình (${slides.length} slide)`);
+                    if (canAutoSyncApi()) {
+                        try { await apiRequest("/api/decks", { method: "POST", body: newDeck }); } catch (_) {}
+                    }
+                });
+            }
+
+            /* Trash */
+            const openTrashBtn = byId("openTrashBtn");
+            if (openTrashBtn) openTrashBtn.addEventListener("click", openTrashPage);
+            const backFromTrashBtn = byId("backFromTrashBtn");
+            if (backFromTrashBtn) backFromTrashBtn.addEventListener("click", closeTrashPage);
+
+            const restoreAllTrashBtn = byId("restoreAllTrashBtn");
+            if (restoreAllTrashBtn) {
+                restoreAllTrashBtn.addEventListener("click", async () => {
+                    if (!requireOwner("khôi phục bài thuyết trình") || !trashDecks.length) return;
+                    decks = trashDecks.concat(decks);
+                    trashDecks = [];
+                    saveDecksLocal(decks);
+                    saveTrashLocal(trashDecks);
+                    renderDecks();
+                    renderTrash();
+                    showToast("Đã khôi phục tất cả bài thuyết trình");
+                    if (canAutoSyncApi()) {
+                        try { await apiRequest("/api/trash/restore-all", { method: "POST" }); } catch (_) {}
+                    }
+                });
+            }
+
+            const clearTrashBtn = byId("clearTrashBtn");
+            if (clearTrashBtn) {
+                clearTrashBtn.addEventListener("click", async () => {
+                    if (!requireOwner("dọn sạch thùng rác") || !trashDecks.length) return;
+                    trashDecks = [];
+                    saveTrashLocal(trashDecks);
+                    renderTrash();
+                    showToast("Đã dọn sạch Thùng rác");
+                    if (canAutoSyncApi()) {
+                        try { await apiRequest("/api/trash", { method: "DELETE" }); } catch (_) {}
+                    }
+                });
+            }
+
+            const trashGrid = byId("trashGrid");
+            if (trashGrid) {
+                trashGrid.addEventListener("click", async (e) => {
+                    const btn = e.target.closest("button[data-trash-action]");
+                    if (!btn) return;
+                    const id = btn.getAttribute("data-id");
+                    const target = trashDecks.find((d) => d.id === id);
+                    if (!target) return;
+                    if (btn.getAttribute("data-trash-action") === "restore") {
+                        if (!requireOwner("khôi phục bài thuyết trình")) return;
+                        trashDecks = trashDecks.filter((d) => d.id !== id);
+                        decks.unshift(target);
+                        saveDecksLocal(decks);
+                        saveTrashLocal(trashDecks);
+                        renderDecks();
+                        renderTrash();
+                        showToast("Đã khôi phục bài thuyết trình");
+                        if (canAutoSyncApi()) {
+                            try { await apiRequest(`/api/trash/${encodeURIComponent(id)}/restore`, { method: "POST" }); } catch (_) {}
+                        }
+                    } else {
+                        if (!requireOwner("xóa vĩnh viễn bài thuyết trình")) return;
+                        trashDecks = trashDecks.filter((d) => d.id !== id);
+                        saveTrashLocal(trashDecks);
+                        renderTrash();
+                        showToast("Đã xóa vĩnh viễn");
+                        if (canAutoSyncApi()) {
+                            try { await apiRequest(`/api/trash/${encodeURIComponent(id)}`, { method: "DELETE" }); } catch (_) {}
+                        }
+                    }
+                });
+            }
+
+            /* Viewer */
+            const backToLibraryBtn = byId("backToLibraryBtn");
+            if (backToLibraryBtn) backToLibraryBtn.addEventListener("click", closeViewer);
+
+            const viewerLinkBtn = byId("viewerDownloadLinkBtn");
+            const viewerLinkMenu = byId("viewerLinkMenu");
+            const openViewerLinkExternalBtn = byId("openViewerLinkExternalBtn");
+
+            if (viewerLinkBtn && viewerLinkMenu) {
+                viewerLinkBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    if (!activeViewerDeck) return;
+                    const safeUrl = sanitizeExternalUrl(activeViewerDeck.downloadUrl);
+                    if (!safeUrl) {
+                        viewerLinkMenu.classList.remove("open");
+                        viewerLinkBtn.setAttribute("aria-expanded", "false");
+                        return showNoLinkNotice();
+                    }
+                    if (openViewerLinkExternalBtn) openViewerLinkExternalBtn.href = safeUrl;
+                    const nextOpen = !viewerLinkMenu.classList.contains("open");
+                    viewerLinkMenu.classList.toggle("open", nextOpen);
+                    viewerLinkBtn.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+                });
+            }
+
+            const copyViewerLinkBtn = byId("copyViewerLinkBtn");
+            if (copyViewerLinkBtn) {
+                copyViewerLinkBtn.addEventListener("click", () => {
+                    const safeUrl = activeViewerDeck ? sanitizeExternalUrl(activeViewerDeck.downloadUrl) : "";
+                    if (!safeUrl) return;
+                    const fallback = () => {
+                        const helper = document.createElement("textarea");
+                        helper.value = safeUrl;
+                        helper.setAttribute("readonly", "");
+                        helper.style.position = "fixed";
+                        helper.style.opacity = "0";
+                        document.body.appendChild(helper);
+                        helper.select();
+                        try { document.execCommand("copy"); showToast("Đã sao chép liên kết"); } catch (_) { showToast("Không thể sao chép liên kết"); }
+                        helper.remove();
+                    };
+                    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+                        navigator.clipboard.writeText(safeUrl).then(() => showToast("Đã sao chép liên kết"), fallback);
+                    } else fallback();
+                    if (viewerLinkMenu) viewerLinkMenu.classList.remove("open");
+                    if (viewerLinkBtn) viewerLinkBtn.setAttribute("aria-expanded", "false");
+                });
+            }
+
+            if (openViewerLinkExternalBtn) {
+                openViewerLinkExternalBtn.addEventListener("click", (e) => {
+                    const safeUrl = activeViewerDeck ? sanitizeExternalUrl(activeViewerDeck.downloadUrl) : "";
+                    if (!safeUrl) { e.preventDefault(); return showNoLinkNotice(); }
+                    openViewerLinkExternalBtn.href = safeUrl;
+                    if (viewerLinkMenu) viewerLinkMenu.classList.remove("open");
+                    if (viewerLinkBtn) viewerLinkBtn.setAttribute("aria-expanded", "false");
+                });
+            }
+
+            const closeNoLinkBtn = byId("closeNoLinkBtn");
+            if (closeNoLinkBtn) closeNoLinkBtn.addEventListener("click", hideNoLinkNotice);
+            const noLinkOverlay = byId("noLinkOverlay");
+            if (noLinkOverlay) noLinkOverlay.addEventListener("click", (e) => { if (e.target === e.currentTarget) hideNoLinkNotice(); });
+
+            const prevSlideBtn = byId("prevSlideBtn");
+            if (prevSlideBtn) prevSlideBtn.addEventListener("click", () => {
+                if (!activeViewerDeck || !activeViewerDeck.slides.length) return;
+                activeSlideIndex = (activeSlideIndex - 1 + activeViewerDeck.slides.length) % activeViewerDeck.slides.length;
+                updateViewerSlide("prev");
+            });
+            const nextSlideBtn = byId("nextSlideBtn");
+            if (nextSlideBtn) nextSlideBtn.addEventListener("click", () => {
+                if (!activeViewerDeck || !activeViewerDeck.slides.length) return;
+                activeSlideIndex = (activeSlideIndex + 1) % activeViewerDeck.slides.length;
+                updateViewerSlide("next");
+            });
+
+            const slideStrip = byId("slideStrip");
+            if (slideStrip) {
+                slideStrip.addEventListener("click", (e) => {
+                    const btn = e.target.closest("[data-thumb-idx]");
+                    if (!btn || !activeViewerDeck) return;
+                    const nextIdx = Number(btn.getAttribute("data-thumb-idx")) || 0;
+                    const dir = nextIdx < activeSlideIndex ? "prev" : nextIdx > activeSlideIndex ? "next" : undefined;
+                    activeSlideIndex = nextIdx;
+                    updateViewerSlide(dir);
+                });
+            }
+
+            const slideFileInput = byId("slideFileInput");
+            const addSlideFilesBtn = byId("addSlideFilesBtn");
+            if (addSlideFilesBtn && slideFileInput) {
+                addSlideFilesBtn.addEventListener("click", () => {
+                    if (!requireOwner("thêm tệp ảnh / PDF") || !activeViewerDeck) return;
+                    slideFileInput.value = "";
+                    slideFileInput.click();
+                });
+                slideFileInput.addEventListener("change", (e) => handleSlideFiles(e.target.files));
+            }
+
+            const slideDropzone = byId("slideDropzone");
+            if (slideDropzone && slideFileInput) {
+                slideDropzone.addEventListener("click", () => {
+                    if (!requireOwner("thêm tệp ảnh / PDF") || !activeViewerDeck) return;
+                    slideFileInput.value = "";
+                    slideFileInput.click();
+                });
+                slideDropzone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); slideDropzone.click(); } });
+                ["dragenter", "dragover"].forEach((ev) => slideDropzone.addEventListener(ev, (e) => { e.preventDefault(); e.stopPropagation(); slideDropzone.classList.add("dragover"); }));
+                ["dragleave", "drop"].forEach((ev) => slideDropzone.addEventListener(ev, (e) => { e.preventDefault(); e.stopPropagation(); slideDropzone.classList.remove("dragover"); }));
+                slideDropzone.addEventListener("drop", (e) => {
+                    if (e.dataTransfer && e.dataTransfer.files && requireOwner("thêm tệp ảnh / PDF")) handleSlideFiles(e.dataTransfer.files);
+                });
+            }
+
+            const addBlankSlideBtn = byId("addBlankSlideBtn");
+            if (addBlankSlideBtn) {
+                addBlankSlideBtn.addEventListener("click", async () => {
+                    if (!requireOwner("thêm trang slide mới") || !activeViewerDeck) return;
+                    activeViewerDeck.slides = activeViewerDeck.slides || [];
+                    activeViewerDeck.slides.push(makeSlideSvg(activeViewerDeck.title, `Trang ${activeViewerDeck.slides.length + 1} • Slide mới`, "#1d5c4a"));
+                    activeSlideIndex = activeViewerDeck.slides.length - 1;
+                    await syncActiveDeckToStorage();
+                    updateViewerSlide();
+                    showToast("Đã thêm trang slide mới");
+                });
+            }
+
+            const slideManageList = byId("slideManageList");
+            if (slideManageList) {
+                slideManageList.addEventListener("click", async (e) => {
+                    if (!activeViewerDeck) return;
+                    const slides = activeViewerDeck.slides || [];
+                    const selectImg = e.target.closest("[data-manage-select]");
+                    if (selectImg) { activeSlideIndex = Number(selectImg.getAttribute("data-manage-select")) || 0; return updateViewerSlide(); }
+
+                    const moveBtn = e.target.closest("[data-manage-move]");
+                    if (moveBtn) {
+                        if (!requireOwner("sắp xếp lại slide")) return;
+                        const idx = Number(moveBtn.getAttribute("data-idx"));
+                        const targetIdx = moveBtn.getAttribute("data-manage-move") === "up" ? idx - 1 : idx + 1;
+                        if (idx < 0 || targetIdx < 0 || idx >= slides.length || targetIdx >= slides.length) return;
+                        [slides[idx], slides[targetIdx]] = [slides[targetIdx], slides[idx]];
+                        if (activeSlideIndex === idx) activeSlideIndex = targetIdx;
+                        else if (activeSlideIndex === targetIdx) activeSlideIndex = idx;
+                        await syncActiveDeckToStorage();
+                        return updateViewerSlide();
+                    }
+
+                    const delBtn = e.target.closest("[data-manage-delete]");
+                    if (delBtn) {
+                        if (!requireOwner("xóa slide")) return;
+                        const idx = Number(delBtn.getAttribute("data-manage-delete"));
+                        if (idx < 0 || idx >= slides.length) return;
+                        slides.splice(idx, 1);
+                        if (activeSlideIndex >= slides.length) activeSlideIndex = Math.max(0, slides.length - 1);
+                        await syncActiveDeckToStorage();
+                        updateViewerSlide();
+                        showToast("Đã xóa slide");
+                    }
+                });
+            }
+
+            /* Lightbox & keyboard */
+            const lightbox = byId("lightbox");
+            const openLightbox = () => {
+                const viewerImg = byId("viewerImg");
+                const lbImg = byId("lightboxImg");
+                if (!viewerImg || !viewerImg.src || !lbImg || !lightbox) return;
+                lbImg.src = viewerImg.src;
+                lightbox.classList.add("open");
+            };
+            const viewerStage = byId("viewerStage");
+            if (viewerStage) viewerStage.addEventListener("click", openLightbox);
+            const zoomSlideBtn = byId("zoomSlideBtn");
+            if (zoomSlideBtn) zoomSlideBtn.addEventListener("click", openLightbox);
+            if (lightbox) lightbox.addEventListener("click", () => lightbox.classList.remove("open"));
+
+            document.addEventListener("keydown", (e) => {
+                const noLink = byId("noLinkOverlay");
+                const loginModal = byId("ownerLoginModal");
+                const addModal = byId("addDeckModal");
+                const noticePop = byId("noticePopover");
+                const viewerPage = byId("viewerPage");
+                if (noLink && noLink.classList.contains("open")) { if (e.key === "Escape") hideNoLinkNotice(); return; }
+                if (lightbox && lightbox.classList.contains("open")) { if (e.key === "Escape") lightbox.classList.remove("open"); return; }
+                if (loginModal && loginModal.classList.contains("open")) { if (e.key === "Escape") closeModal("ownerLoginModal"); return; }
+                if (addModal && addModal.classList.contains("open")) { if (e.key === "Escape") closeModal("addDeckModal"); return; }
+                if (noticePop && noticePop.classList.contains("open")) { if (e.key === "Escape") closeNoticePopover(); return; }
+                if (!viewerPage || !viewerPage.classList.contains("active") || !activeViewerDeck) return;
+                const len = activeViewerDeck.slides.length;
+                if (!len) return;
+                if (e.key === "ArrowLeft") { activeSlideIndex = (activeSlideIndex - 1 + len) % len; updateViewerSlide("prev"); }
+                else if (e.key === "ArrowRight") { activeSlideIndex = (activeSlideIndex + 1) % len; updateViewerSlide("next"); }
+                else if (e.key === "Escape") closeViewer();
+            });
+
+            /* Download page */
+            const backFromDownloadBtn = byId("backFromDownloadBtn");
+            if (backFromDownloadBtn) backFromDownloadBtn.addEventListener("click", closeDownloadPage);
+            const downloadDeckBundleBtn = byId("downloadDeckBundleBtn");
+            if (downloadDeckBundleBtn) downloadDeckBundleBtn.addEventListener("click", () => downloadDeckBundle(activeDownloadDeck));
+            const downloadDeckBundleMainBtn = byId("downloadDeckBundleMainBtn");
+            if (downloadDeckBundleMainBtn) downloadDeckBundleMainBtn.addEventListener("click", () => downloadDeckBundle(activeDownloadDeck));
+            const downloadAllImagesBtn = byId("downloadAllImagesBtn");
+            if (downloadAllImagesBtn) {
+                downloadAllImagesBtn.addEventListener("click", () => {
+                    const slides = (activeDownloadDeck && activeDownloadDeck.slides) || [];
+                    if (!slides.length) return showToast("Không có slide để tải");
+                    slides.forEach((src, i) => setTimeout(() => triggerDownloadHref(src, `slide-${i + 1}.jpg`), i * 160));
+                    showToast("Đang tải từng ảnh slide");
+                });
+            }
+            const copyDownloadLinkBtn = byId("copyDownloadLinkBtn");
+            if (copyDownloadLinkBtn) {
+                copyDownloadLinkBtn.addEventListener("click", () => {
+                    const input = byId("downloadShareUrlInput");
+                    if (!input || !input.value) return;
+                    const fallback = () => {
+                        input.select();
+                        try { document.execCommand("copy"); showToast("Đã sao chép liên kết tải"); } catch (_) { showToast("Hãy sao chép liên kết từ ô bên cạnh"); }
+                    };
+                    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+                        navigator.clipboard.writeText(input.value).then(() => showToast("Đã sao chép liên kết tải"), fallback);
+                    } else fallback();
+                });
+            }
+            const downloadSlideGrid = byId("downloadSlideGrid");
+            if (downloadSlideGrid) {
+                downloadSlideGrid.addEventListener("click", (e) => {
+                    const btn = e.target.closest("button[data-dl-slide]");
+                    if (!btn || !activeDownloadDeck) return;
+                    const idx = Number(btn.getAttribute("data-dl-slide"));
+                    const src = (activeDownloadDeck.slides || [])[idx];
+                    if (!src) return;
+                    triggerDownloadHref(src, `slide-${idx + 1}.jpg`);
+                    showToast(`Đang tải trang ${idx + 1}`);
+                });
+            }
+
+            /* Feedback */
+            const fbTypeInput = byId("fbType");
+            const fbTypePicker = byId("fbTypePicker");
+            function setFeedbackType(type) {
+                const normalized = type === "comment" ? "comment" : "suggestion";
+                if (fbTypeInput) fbTypeInput.value = normalized;
+                if (fbTypePicker) {
+                    fbTypePicker.querySelectorAll(".feedback-type-btn").forEach((btn) => {
+                        const active = btn.getAttribute("data-type") === normalized;
+                        btn.classList.toggle("active", active);
+                        btn.setAttribute("aria-pressed", active ? "true" : "false");
+                    });
+                }
+            }
+            if (fbTypePicker) {
+                fbTypePicker.addEventListener("click", (e) => {
+                    const btn = e.target.closest(".feedback-type-btn[data-type]");
+                    if (btn) setFeedbackType(btn.getAttribute("data-type"));
+                });
+            }
+
+            const feedbackForm = byId("feedbackForm");
+            if (feedbackForm) {
+                feedbackForm.addEventListener("submit", async (e) => {
+                    e.preventDefault();
+                    const textEl = byId("fbText");
+                    const authorEl = byId("fbAuthor");
+                    const text = ((textEl && textEl.value) || "").trim();
+                    if (!text) return;
+                    const author = ((authorEl && authorEl.value) || "").trim() || "Khách";
+                    const type = (fbTypeInput && fbTypeInput.value) || "suggestion";
+                    const newFb = { id: "fb-" + Date.now(), author, type, text, createdAt: "Vừa xong", pinned: false, reactions: { "👍": 1 } };
+                    feedbackItems.unshift(newFb);
+                    saveFeedbackLocal(feedbackItems);
+                    e.target.reset();
+                    setFeedbackType("suggestion");
+                    renderFeedback();
+                    showToast(type === "suggestion" ? "Đã gửi Gợi ý" : "Đã gửi Góp ý");
+                    if (canAutoSyncApi()) {
+                        try { await apiRequest("/api/feedbacks", { method: "POST", body: newFb }); } catch (_) {}
+                    }
+                });
+            }
+
+            const feedbackList = byId("feedbackList");
+            if (feedbackList) {
+                feedbackList.addEventListener("click", async (e) => {
+                    const pinBtn = e.target.closest("[data-toggle-pin]");
+                    if (pinBtn) {
+                        if (!requireOwner("ghim hoặc bỏ ghim tin nhắn")) return;
+                        const fbId = pinBtn.getAttribute("data-toggle-pin");
+                        const item = feedbackItems.find((f) => f.id === fbId);
+                        if (!item) return;
+                        item.pinned = !item.pinned;
+                        lastPinnedId = item.id;
+                        saveFeedbackLocal(feedbackItems);
+                        renderFeedback();
+                        showToast(item.pinned ? "Đã ghim tin nhắn" : "Đã bỏ ghim tin nhắn");
+                        if (canAutoSyncApi()) {
+                            try { await apiRequest(`/api/feedbacks/${encodeURIComponent(fbId)}/pin`, { method: "PATCH", body: { pinned: item.pinned } }); } catch (_) {}
+                        }
+                        return;
+                    }
+                    const reactionTarget = e.target.closest(".reaction-chip[data-fb], .emoji-pick-btn[data-fb][data-emoji]");
+                    if (reactionTarget) {
+                        await toggleReaction(reactionTarget.getAttribute("data-fb"), reactionTarget.getAttribute("data-emoji"), reactionTarget);
+                        if (reactionTarget.classList.contains("emoji-pick-btn")) {
+                            const pop = reactionTarget.closest(".reaction-popover");
+                            if (pop) pop.classList.remove("open");
+                        }
+                        return;
+                    }
+                    const toggleBtn = e.target.closest("[data-toggle-popover]");
+                    if (toggleBtn) {
+                        const pop = byId("popover-" + toggleBtn.getAttribute("data-toggle-popover"));
+                        if (pop) pop.classList.toggle("open");
+                        return;
+                    }
+                    const expandBtn = e.target.closest("[data-expand-popover]");
+                    if (expandBtn) {
+                        const pop = expandBtn.closest(".reaction-popover");
+                        if (!pop) return;
+                        const isExpanded = expandBtn.textContent === "Thu gọn";
+                        pop.querySelectorAll(".extra-emoji").forEach((el) => { el.style.display = isExpanded ? "none" : "inline-flex"; });
+                        expandBtn.textContent = isExpanded ? "+6" : "Thu gọn";
+                    }
+                });
+            }
+
+            window.addEventListener("hashchange", syncFromHash);
+            window.addEventListener("error", (ev) => {
+                if (ev && !isIgnorableNetworkError(ev.message)) showRuntimeError(ev.message);
+            });
+            window.addEventListener("unhandledrejection", (ev) => {
+                const msg = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : "Lỗi bất đồng bộ";
+                if (!isIgnorableNetworkError(msg)) showRuntimeError(msg);
+            });
+
+            /* Init */
+            applyTheme(getSavedTheme());
+            syncNoticeDot();
+            applyOwnerPermissionsUI();
+            syncFilterChipsUI();
+            renderDecks();
+            updateTrashBadge();
+            renderFeedback();
+            syncFromHash();
+            hydrateStorageFromIdb().then(() => { syncInitialFromServer(); });
+        })();
+    </script>
+</body>
+</html>
