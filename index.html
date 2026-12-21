@@ -118,7 +118,6 @@
             font-weight: 600;
         }
 
-        /* Header */
         .topbar {
             display: flex;
             flex-wrap: wrap;
@@ -187,23 +186,6 @@
             color: var(--accent-hover);
         }
 
-        /* Outside library sample test bar */
-        .outside-sample-bar {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 12px 18px;
-            margin-bottom: 18px;
-            border-radius: 12px;
-            border: 1px dashed var(--border);
-            background: var(--surface-2);
-            font-size: 0.85rem;
-            color: var(--ink-2);
-        }
-
-        /* Notification bell system */
         .notif-wrap { position: relative; }
 
         .notif-bell-btn {
@@ -317,10 +299,8 @@
         .notif-body { flex: 1; min-width: 0; }
         .notif-msg { margin: 0; color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
         .notif-time { margin-top: 2px; font-size: 0.72rem; color: var(--muted); }
-
         .notif-empty { padding: 24px 12px; text-align: center; color: var(--muted); font-size: 0.83rem; }
 
-        /* Gmail + OTP auth */
         .otp-row { display: flex; gap: 8px; align-items: stretch; }
         .otp-row input { flex: 1 1 auto; }
         .otp-status-box {
@@ -389,16 +369,12 @@
         .btn-danger { color: var(--danger); border-color: rgba(180, 35, 24, 0.28); background: var(--danger-soft); }
         .btn-sm { padding: 7px 14px; font-size: 0.82rem; border-radius: 8px; }
 
-        /* Keep trash buttons crisp and clickable in guest mode */
-        #openTrashBtn,
-        /* Keep trash opener crisp and clickable in guest mode */
         #openTrashBtn {
             opacity: 1 !important;
             filter: none !important;
             pointer-events: auto !important;
         }
 
-        /* Guest visual dimming for owner-only buttons (keeps clicks reaching guardOwnerAction) */
         .is-guest-dimmed,
         .owner-dimmed {
             opacity: 0.48 !important;
@@ -407,7 +383,6 @@
             transition: opacity 0.18s ease, filter 0.18s ease;
         }
 
-        /* Always-visible add button beside login button */
         .owner-add-cta {
             display: inline-flex !important;
             visibility: visible !important;
@@ -415,7 +390,6 @@
             white-space: nowrap;
         }
 
-        /* 2-tab navigation */
         .nav-tabs {
             display: flex;
             gap: 10px;
@@ -436,7 +410,6 @@
         }
         .nav-tab.active { background: var(--accent-soft); color: var(--accent-hover); border-color: rgba(29, 92, 74, 0.22); }
 
-        /* Toolbar & filter chips */
         .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 18px; }
         .search-box { position: relative; flex: 1 1 260px; display: flex; align-items: center; }
         .search-icon {
@@ -543,7 +516,6 @@
             cursor: pointer;
         }
 
-        /* Deck grid */
         .deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
         .deck-card {
             display: flex;
@@ -600,7 +572,6 @@
         .page-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
         .page-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-        /* Panels & feedback */
         .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px 26px; box-shadow: var(--shadow); }
         .field { margin-bottom: 16px; }
         .field label { display: block; font-size: 0.86rem; font-weight: 600; margin-bottom: 6px; color: var(--ink-2); }
@@ -704,7 +675,6 @@
             cursor: pointer;
         }
 
-        /* Modal, Lightbox, Toast */
         .modal-backdrop, .nolink-overlay {
             position: fixed;
             inset: 0;
@@ -829,7 +799,6 @@
         :root[data-theme="dark"] .status-toast { background: rgba(238, 241, 238, 0.94); color: #141715; }
         .status-toast.show { opacity: 1; transform: translate3d(0, 0, 0); }
 
-        /* Viewer & Trash pages */
         .viewer-page, .trash-page { display: none; min-height: calc(100vh - 96px); }
         .viewer-page.active, .trash-page.active { display: block; animation: viewEnter 0.34s var(--ease-out) both; }
         .viewer-topbar {
@@ -967,7 +936,6 @@
                 <button type="button" class="nav-tab" data-tab="feedback">Góp ý</button>
             </nav>
 
-            <!-- Tab Thư viện -->
             <section id="libraryView">
                 <div class="toolbar">
                     <div class="search-box">
@@ -1067,7 +1035,6 @@
                 <div class="pagination" id="deckPagination" aria-label="Phân trang thư viện"></div>
             </section>
 
-            <!-- Tab Góp ý -->
             <section id="feedbackView" hidden>
                 <div class="panel" style="margin-bottom:20px;">
                     <h2 style="margin:0 0 14px;font-size:1.1rem;">Gửi góp ý</h2>
@@ -1104,7 +1071,6 @@
             </section>
         </div>
 
-        <!-- Trang xem slide -->
         <section class="viewer-page" id="viewerPage" aria-label="Trình xem slide">
             <div class="viewer-topbar">
                 <div class="viewer-meta">
@@ -1151,7 +1117,6 @@
             </div>
         </section>
 
-        <!-- Trang Thùng rác -->
         <section class="trash-page" id="trashPage" aria-label="Thùng rác">
             <div class="viewer-topbar">
                 <div class="viewer-meta">
@@ -1175,7 +1140,6 @@
         </section>
     </div>
 
-    <!-- Modal thêm / sửa bài thuyết trình -->
     <div class="modal-backdrop" id="addDeckModal" aria-hidden="true">
         <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="addDeckTitle" style="max-width:560px;">
             <div class="modal-head">
@@ -1242,7 +1206,6 @@
         </div>
     </div>
 
-    <!-- Modal thông báo phân quyền ở giữa màn hình -->
     <div class="modal-backdrop notice-modal-backdrop" id="ownerNoticeModal" aria-hidden="true">
         <div class="notice-card" role="alertdialog" aria-modal="true" aria-labelledby="ownerNoticeTitle" aria-describedby="ownerNoticeMessage">
             <div class="notice-icon" aria-hidden="true">
@@ -1260,7 +1223,6 @@
         </div>
     </div>
 
-    <!-- Modal xác thực Chủ web qua Gmail + OTP -->
     <div class="modal-backdrop" id="ownerLoginModal" aria-hidden="true">
         <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="ownerLoginTitle" style="max-width:480px;">
             <div class="modal-head">
@@ -1298,7 +1260,6 @@
         </div>
     </div>
 
-    <!-- Overlay thông báo không có link -->
     <div class="nolink-overlay" id="noLinkOverlay" aria-hidden="true" role="alertdialog" aria-modal="true">
         <div class="nolink-card">
             <div class="nolink-icon" aria-hidden="true">
@@ -1310,12 +1271,10 @@
         </div>
     </div>
 
-    <!-- Lightbox phóng to slide -->
     <div class="lightbox" id="lightbox" aria-hidden="true">
         <img id="lightboxImg" alt="Ảnh slide phóng to">
     </div>
 
-    <!-- Toast không đệ quy -->
     <div class="status-toast" id="toast" role="status" aria-live="polite">
         <span id="toastSymbol" aria-hidden="true"></span>
         <span id="toastText"></span>
@@ -1372,9 +1331,6 @@
                     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
             }
 
-            /**
-             * Formats a Date, timestamp, or date string as HH:mm DD/MM/YYYY.
-             */
             function formatFullDateTime(input) {
                 let date;
                 if (input instanceof Date) date = input;
@@ -1428,24 +1384,6 @@
                 return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
             }
 
-            function createSampleDeck(suffix) {
-                const tag = suffix || String(Date.now()).slice(-4);
-                const title = "Bài thuyết trình mẫu #" + tag;
-                return {
-                    id: "deck-sample-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5),
-                    title,
-                    source: "Canva",
-                    topic: "Tin học",
-                    desc: "Bài thuyết trình mẫu để kiểm thử xem slide, sửa, xóa vào thùng rác và khôi phục.",
-                    downloadUrl: "",
-                    slides: [
-                        makeSlideSvg(title, "Slide 1 • Tổng quan", "#1d5c4a"),
-                        makeSlideSvg("Nội dung chính", "Slide 2 • Minh họa", "#1d4ed8")
-                    ]
-                };
-            }
-
-            /* IndexedDB persistence */
             let idbPromise = null;
             function openIdb() {
                 if (idbPromise) return idbPromise;
@@ -1540,7 +1478,6 @@
             let toastTimer = null;
             let noLinkTimer = null;
 
-            /* Notification system (non-recursive toast) */
             function renderNotifications() {
                 const list = byId("notifList");
                 const badge = byId("notifCountBadge");
@@ -1624,7 +1561,6 @@
                 banner.textContent = "Lỗi hiển thị: " + (msg || "Không xác định");
             }
 
-            /* API & OTP hooks */
             function canAutoSyncApi() {
                 if (loadApiBaseUrl()) return true;
                 return window.location.protocol === "http:" || window.location.protocol === "https:";
@@ -1681,7 +1617,6 @@
                 throw new Error("Chưa cấu hình API Base URL hoặc backend xác minh OTP.");
             }
 
-            /* Theme */
             function getSystemTheme() {
                 try { return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; } catch (_) { return "light"; }
             }
@@ -1695,7 +1630,6 @@
                 });
             }
 
-            /* Owner permissions, guard & dimmed state sync */
             function syncOwnerDimmedState() {
                 const isGuest = !isOwnerVerified();
                 const targets = document.querySelectorAll(
@@ -1870,7 +1804,6 @@
                 }
             }
 
-            /* Render Library */
             function renderDecks() {
                 const grid = byId("deckGrid");
                 const pager = byId("deckPagination");
@@ -2022,7 +1955,6 @@
                 syncOwnerDimmedState();
             }
 
-            /* Viewer */
             function updateViewerSlide() {
                 if (!activeViewerDeck) return;
                 const slides = activeViewerDeck.slides || [];
@@ -2078,7 +2010,6 @@
                 updateViewerSlide();
             }
 
-            /* File & PDF helpers */
             async function readFilesAsSlides(fileList) {
                 const files = Array.from(fileList || []);
                 const out = [];
@@ -2132,7 +2063,6 @@
                 pushNotification("Đã xuất bài thuyết trình HTML", "success", true);
             }
 
-            /* Filter chips */
             const FILTER_CONFIG = [
                 { id: "categorySelect", btn: "sourceChipBtn", pop: "sourcePopover", val: "sourceChipValue", opts: [["all", "Tất cả"], ["Canva", "Canva"], ["Google Slide", "Google Slide"], ["PowerPoint", "PowerPoint"], ["Pitch", "Pitch"], ["Keynote", "Keynote"], ["Figma", "Figma"], ["Notion", "Notion"], ["Gamma", "Gamma"], ["Khác", "Khác"]] },
                 { id: "topicSelect", btn: "topicChipBtn", pop: "topicPopover", val: "topicChipValue", opts: [["all", "Tất cả"], ["Văn học", "Văn học"], ["Toán học", "Toán học"], ["Vật lý", "Vật lý"], ["Địa lý", "Địa lý"], ["Lịch sử", "Lịch sử"], ["Khoa học viễn tưởng", "Khoa học viễn tưởng"], ["Hóa học", "Hóa học"], ["Sinh học", "Sinh học"], ["Tin học", "Tin học"], ["Ngoại ngữ", "Ngoại ngữ"], ["Kinh tế", "Kinh tế"], ["Nghệ thuật", "Nghệ thuật"], ["Khác", "Khác"]] },
@@ -2164,7 +2094,6 @@
                 if (resetBtn) resetBtn.hidden = !any;
             }
 
-            /* Event bindings */
             ["themeToggleLibraryBtn", "themeToggleViewerBtn", "themeToggleTrashBtn"].forEach((id) => {
                 const b = byId(id);
                 if (b) b.addEventListener("click", () => {
@@ -2279,6 +2208,9 @@
                     writeJsonStorage(STORAGE_TRASH_KEY, trashDecks);
                     renderDecks();
                     updateTrashBadge();
+                    if (typeof window.deleteDeckApi === "function") {
+                        window.deleteDeckApi(id).catch((err) => console.warn("Delete deck API failed:", err.message));
+                    }
                     pushNotification("Đã chuyển bài thuyết trình vào Thùng rác", "info", true);
                 }
             });
@@ -2354,6 +2286,7 @@
                         return;
                     }
 
+                    let savedDeck;
                     if (editId) {
                         const idx = decks.findIndex((d) => d.id === editId);
                         if (idx !== -1) {
@@ -2365,21 +2298,26 @@
                                     ? newSlides
                                     : (existingSlides.length ? existingSlides : [makeSlideSvg(title, source, "#1d5c4a")])
                             };
+                            savedDeck = decks[idx];
                         }
                         pushNotification("Đã cập nhật bài thuyết trình", "success", true);
                     } else {
                         const slides = newSlides.length
                             ? newSlides
                             : [makeSlideSvg(title, source + " • " + topic, "#1d5c4a")];
-                        decks.unshift({
+                        savedDeck = {
                             id: "deck-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5),
                             title, source, topic, desc, downloadUrl, slides
-                        });
+                        };
+                        decks.unshift(savedDeck);
                         currentPage = 1;
                         pushNotification("Đã thêm bài thuyết trình mới", "success", true);
                     }
 
                     writeJsonStorage(STORAGE_DECKS_KEY, decks);
+                    if (savedDeck && typeof window.saveDeckApi === "function") {
+                        window.saveDeckApi(savedDeck).catch((err) => console.warn("Save deck API failed:", err.message));
+                    }
                     closeModal("addDeckModal");
                     renderDecks();
                 } catch (err) {
@@ -2391,7 +2329,6 @@
                 }
             });
 
-            /* Trash */
             const openTrashBtn = byId("openTrashBtn");
             if (openTrashBtn) openTrashBtn.addEventListener("click", openTrashPage);
             const backFromTrashBtn = byId("backFromTrashBtn");
@@ -2437,7 +2374,6 @@
                 }
             });
 
-            /* Owner OTP Auth */
             const ownerAuthBtn = byId("ownerAuthBtn");
             if (ownerAuthBtn) ownerAuthBtn.addEventListener("click", () => {
                 if (isOwnerVerified()) {
@@ -2548,7 +2484,6 @@
                 }
             });
 
-            /* Viewer actions */
             const backToLibraryBtn = byId("backToLibraryBtn");
             if (backToLibraryBtn) backToLibraryBtn.addEventListener("click", () => { activeViewerDeck = null; showPage("library"); });
             const prevSlideBtn = byId("prevSlideBtn");
@@ -2606,7 +2541,6 @@
             const lightbox = byId("lightbox");
             if (lightbox) lightbox.addEventListener("click", () => lightbox.classList.remove("open"));
 
-            /* Slide manager inside viewer */
             const slideFileInput = byId("slideFileInput");
             const addSlideFilesBtn = byId("addSlideFilesBtn");
             if (addSlideFilesBtn && slideFileInput) addSlideFilesBtn.addEventListener("click", () => {
@@ -2691,7 +2625,6 @@
                 }
             });
 
-            /* Feedback */
             const fbPicker = byId("fbTypePicker");
             if (fbPicker) fbPicker.addEventListener("click", (e) => {
                 const btn = e.target.closest(".feedback-type-btn[data-type]");
@@ -2722,15 +2655,19 @@
                 const type = byId("fbType").value || "suggestion";
                 const now = new Date();
                 const formattedNow = formatFullDateTime(now);
-                feedbackItems.unshift({
+                const newFb = {
                     id: "fb-" + Date.now(),
                     author, type, text,
                     createdAt: formattedNow,
                     createdAtTs: now.toISOString(),
                     pinned: false,
                     reactions: { "👍": 1 }
-                });
+                };
+                feedbackItems.unshift(newFb);
                 writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
+                if (typeof window.createFeedbackApi === "function") {
+                    window.createFeedbackApi(newFb).catch((err) => console.warn("Create feedback API failed:", err.message));
+                }
                 fbForm.reset();
                 updateFeedbackTimestampPreview();
                 renderFeedback();
@@ -2786,7 +2723,6 @@
                 }
             });
 
-            /* Global error guards */
             window.addEventListener("error", (ev) => {
                 if (ev && !isNetworkOrCorsError(ev.message)) showRuntimeError(ev.message);
             });
@@ -2795,7 +2731,6 @@
                 if (msg && !isNetworkOrCorsError(msg)) showRuntimeError(msg);
             });
 
-            /* Init */
             applyTheme(readJsonStorage(STORAGE_THEME_KEY, getSystemTheme()));
             applyOwnerPermissionsUI();
             syncFilterChips();
@@ -2831,119 +2766,94 @@
                     }
                 });
         })();
-<script>
-(() => {
-  const API_BASE = ''; // cùng domain https://auth-api-z0hn.onrender.com
+    </script>
+    <script>
+        (() => {
+            const API_BASE = "";
+            const SESSION_KEY = "slide_free_owner_session_v2";
 
-  function getOwnerToken() {
-    const keys = [
-      'auth_token',
-      'slide_free_auth_token',
-      'owner_token',
-      'token',
-      'otp_token',
-    ];
-    for (const k of keys) {
-      const v = localStorage.getItem(k) || sessionStorage.getItem(k);
-      if (v) return v;
-    }
-    return '';
-  }
+            function getOwnerToken() {
+                try {
+                    const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && parsed.verified && parsed.token) return parsed.token;
+                    }
+                } catch (_) {}
 
-  function authHeaders(extra = {}) {
-    const token = getOwnerToken();
-    return {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...extra,
-    };
-  }
+                const keys = ["auth_token", "slide_free_auth_token", "owner_token", "token", "otp_token"];
+                for (const k of keys) {
+                    const v = localStorage.getItem(k) || sessionStorage.getItem(k);
+                    if (v) return v;
+                }
+                return "";
+            }
 
-  window.fetchDecksApi = async function fetchDecksApi() {
-    const res = await fetch(`${API_BASE}/api/decks`);
-    const data = await res.json();
-    if (!res.ok || data.ok === false) {
-      throw new Error(data.error || 'GET /api/decks failed');
-    }
-    return Array.isArray(data.decks) ? data.decks : [];
-  };
+            function authHeaders(extra = {}) {
+                const token = getOwnerToken();
+                return {
+                    "Content-Type": "application/json",
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                    ...extra
+                };
+            }
 
-  window.saveDeckApi = async function saveDeckApi(deck) {
-    const res = await fetch(`${API_BASE}/api/decks`, {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify(deck),
-    });
-    const data = await res.json();
-    if (!res.ok || data.ok === false) {
-      throw new Error(data.error || 'POST /api/decks failed');
-    }
-    return data.deck;
-  };
+            window.fetchDecksApi = async function fetchDecksApi() {
+                const res = await fetch(`${API_BASE}/api/decks`);
+                const data = await res.json();
+                if (!res.ok || data.ok === false) throw new Error(data.error || "GET /api/decks failed");
+                return Array.isArray(data.decks) ? data.decks : [];
+            };
 
-  window.deleteDeckApi = async function deleteDeckApi(id) {
-    const res = await fetch(`${API_BASE}/api/decks/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-      headers: authHeaders(),
-    });
-    const data = await res.json();
-    if (!res.ok || data.ok === false) {
-      throw new Error(data.error || 'DELETE /api/decks failed');
-    }
-  };
+            window.saveDeckApi = async function saveDeckApi(deck) {
+                const res = await fetch(`${API_BASE}/api/decks`, {
+                    method: "POST",
+                    headers: authHeaders(),
+                    body: JSON.stringify(deck)
+                });
+                const data = await res.json();
+                if (!res.ok || data.ok === false) throw new Error(data.error || "POST /api/decks failed");
+                return data.deck;
+            };
 
-  window.fetchFeedbacksApi = async function fetchFeedbacksApi() {
-    const res = await fetch(`${API_BASE}/api/feedbacks`);
-    const data = await res.json();
-    if (!res.ok || data.ok === false) {
-      throw new Error(data.error || 'GET /api/feedbacks failed');
-    }
-    return Array.isArray(data.feedbacks) ? data.feedbacks : [];
-  };
+            window.deleteDeckApi = async function deleteDeckApi(id) {
+                const res = await fetch(`${API_BASE}/api/decks/${encodeURIComponent(id)}`, {
+                    method: "DELETE",
+                    headers: authHeaders()
+                });
+                const data = await res.json();
+                if (!res.ok || data.ok === false) throw new Error(data.error || "DELETE /api/decks failed");
+            };
 
-  window.createFeedbackApi = async function createFeedbackApi(payload) {
-    const res = await fetch(`${API_BASE}/api/feedbacks`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (!res.ok || data.ok === false) {
-      throw new Error(data.error || 'POST /api/feedbacks failed');
-    }
-    return data.feedback;
-  };
+            window.fetchFeedbacksApi = async function fetchFeedbacksApi() {
+                const res = await fetch(`${API_BASE}/api/feedbacks`);
+                const data = await res.json();
+                if (!res.ok || data.ok === false) throw new Error(data.error || "GET /api/feedbacks failed");
+                return Array.isArray(data.feedbacks) ? data.feedbacks : [];
+            };
 
-  window.uploadSlideApi = async function uploadSlideApi({ fileName, base64Data, contentType }) {
-    const res = await fetch(`${API_BASE}/api/upload-slide`, {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ fileName, base64Data, contentType }),
-    });
-    const data = await res.json();
-    if (!res.ok || data.ok === false) {
-      throw new Error(data.error || 'POST /api/upload-slide failed');
-    }
-    return data.url;
-  };
+            window.createFeedbackApi = async function createFeedbackApi(payload) {
+                const res = await fetch(`${API_BASE}/api/feedbacks`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok || data.ok === false) throw new Error(data.error || "POST /api/feedbacks failed");
+                return data.feedback;
+            };
 
-  // Tự kéo dữ liệu từ Supabase khi mở trang (không làm vỡ giao diện nếu chưa có hàm render)
-  window.addEventListener('DOMContentLoaded', async () => {
-    try {
-      const decks = await window.fetchDecksApi();
-      window.__SUPABASE_DECKS__ = decks;
-      if (typeof window.renderDecks === 'function') window.renderDecks(decks);
-    } catch (err) {
-      console.warn('Sync decks failed:', err.message);
-    }
-
-    try {
-      const feedbacks = await window.fetchFeedbacksApi();
-      window.__SUPABASE_FEEDBACKS__ = feedbacks;
-      if (typeof window.renderFeedback === 'function') window.renderFeedback(feedbacks);
-    } catch (err) {
-      console.warn('Sync feedbacks failed:', err.message);
-    }
-  });
-})();
-</script>
+            window.uploadSlideApi = async function uploadSlideApi({ fileName, base64Data, contentType }) {
+                const res = await fetch(`${API_BASE}/api/upload-slide`, {
+                    method: "POST",
+                    headers: authHeaders(),
+                    body: JSON.stringify({ fileName, base64Data, contentType })
+                });
+                const data = await res.json();
+                if (!res.ok || data.ok === false) throw new Error(data.error || "POST /api/upload-slide failed");
+                return data.url;
+            };
+        })();
+    </script>
+</body>
+</html>
