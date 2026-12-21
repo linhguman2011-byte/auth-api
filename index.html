@@ -2831,6 +2831,119 @@
                     }
                 });
         })();
-    </script>
-</body>
-</html>
+<script>
+(() => {
+  const API_BASE = ''; // cùng domain https://auth-api-z0hn.onrender.com
+
+  function getOwnerToken() {
+    const keys = [
+      'auth_token',
+      'slide_free_auth_token',
+      'owner_token',
+      'token',
+      'otp_token',
+    ];
+    for (const k of keys) {
+      const v = localStorage.getItem(k) || sessionStorage.getItem(k);
+      if (v) return v;
+    }
+    return '';
+  }
+
+  function authHeaders(extra = {}) {
+    const token = getOwnerToken();
+    return {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...extra,
+    };
+  }
+
+  window.fetchDecksApi = async function fetchDecksApi() {
+    const res = await fetch(`${API_BASE}/api/decks`);
+    const data = await res.json();
+    if (!res.ok || data.ok === false) {
+      throw new Error(data.error || 'GET /api/decks failed');
+    }
+    return Array.isArray(data.decks) ? data.decks : [];
+  };
+
+  window.saveDeckApi = async function saveDeckApi(deck) {
+    const res = await fetch(`${API_BASE}/api/decks`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify(deck),
+    });
+    const data = await res.json();
+    if (!res.ok || data.ok === false) {
+      throw new Error(data.error || 'POST /api/decks failed');
+    }
+    return data.deck;
+  };
+
+  window.deleteDeckApi = async function deleteDeckApi(id) {
+    const res = await fetch(`${API_BASE}/api/decks/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    });
+    const data = await res.json();
+    if (!res.ok || data.ok === false) {
+      throw new Error(data.error || 'DELETE /api/decks failed');
+    }
+  };
+
+  window.fetchFeedbacksApi = async function fetchFeedbacksApi() {
+    const res = await fetch(`${API_BASE}/api/feedbacks`);
+    const data = await res.json();
+    if (!res.ok || data.ok === false) {
+      throw new Error(data.error || 'GET /api/feedbacks failed');
+    }
+    return Array.isArray(data.feedbacks) ? data.feedbacks : [];
+  };
+
+  window.createFeedbackApi = async function createFeedbackApi(payload) {
+    const res = await fetch(`${API_BASE}/api/feedbacks`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok || data.ok === false) {
+      throw new Error(data.error || 'POST /api/feedbacks failed');
+    }
+    return data.feedback;
+  };
+
+  window.uploadSlideApi = async function uploadSlideApi({ fileName, base64Data, contentType }) {
+    const res = await fetch(`${API_BASE}/api/upload-slide`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ fileName, base64Data, contentType }),
+    });
+    const data = await res.json();
+    if (!res.ok || data.ok === false) {
+      throw new Error(data.error || 'POST /api/upload-slide failed');
+    }
+    return data.url;
+  };
+
+  // Tự kéo dữ liệu từ Supabase khi mở trang (không làm vỡ giao diện nếu chưa có hàm render)
+  window.addEventListener('DOMContentLoaded', async () => {
+    try {
+      const decks = await window.fetchDecksApi();
+      window.__SUPABASE_DECKS__ = decks;
+      if (typeof window.renderDecks === 'function') window.renderDecks(decks);
+    } catch (err) {
+      console.warn('Sync decks failed:', err.message);
+    }
+
+    try {
+      const feedbacks = await window.fetchFeedbacksApi();
+      window.__SUPABASE_FEEDBACKS__ = feedbacks;
+      if (typeof window.renderFeedback === 'function') window.renderFeedback(feedbacks);
+    } catch (err) {
+      console.warn('Sync feedbacks failed:', err.message);
+    }
+  });
+})();
+</script>
