@@ -32,6 +32,11 @@
             --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
         }
 
+        :root[data-theme="dark"],
+        :root:not([data-theme="light"]) {
+            --_dark-bg: #141715;
+        }
+
         :root[data-theme="dark"] {
             --bg: #141715;
             --surface: #1c201d;
@@ -100,11 +105,7 @@
             to { opacity: 1; transform: translate3d(0, 0, 0); }
         }
 
-        .container {
-            max-width: 1120px;
-            margin: 0 auto;
-            padding: 24px 24px 72px;
-        }
+        .container { max-width: 1120px; margin: 0 auto; padding: 24px 24px 72px; }
 
         #runtimeErrorBanner {
             display: none;
@@ -133,7 +134,6 @@
         }
 
         .brand-row { display: flex; align-items: center; gap: 12px; }
-
         .brand h1 {
             margin: 0;
             font-size: 1.25rem;
@@ -143,7 +143,6 @@
             align-items: center;
             gap: 10px;
         }
-
         .brand-icon {
             display: inline-flex;
             align-items: center;
@@ -156,16 +155,9 @@
             flex-shrink: 0;
             box-shadow: 0 4px 12px rgba(29, 92, 74, 0.22);
         }
-
         .brand p { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
 
-        .topbar-actions {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 10px;
-            margin-left: auto;
-        }
+        .topbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-left: auto; }
 
         .role-badge {
             display: inline-flex;
@@ -179,16 +171,10 @@
             font-size: 0.8rem;
             font-weight: 700;
         }
-
-        .role-badge.owner {
-            border-color: rgba(29, 92, 74, 0.35);
-            background: var(--accent-soft);
-            color: var(--accent-hover);
-        }
+        .role-badge.owner { border-color: rgba(29, 92, 74, 0.35); background: var(--accent-soft); color: var(--accent-hover); }
 
         .notif-wrap { position: relative; }
-
-        .notif-bell-btn {
+        .notif-bell-btn, .theme-toggle-btn {
             position: relative;
             display: inline-flex;
             align-items: center;
@@ -200,10 +186,11 @@
             background: var(--surface);
             color: var(--ink);
             cursor: pointer;
+            flex-shrink: 0;
             transition: background 0.18s var(--ease-out), border-color 0.18s var(--ease-out), transform 0.16s var(--ease-out);
         }
-        .notif-bell-btn:hover { background: var(--surface-2); border-color: var(--accent); transform: translate3d(0, -1px, 0); }
-        .notif-bell-btn:active { transform: scale(0.96); }
+        .notif-bell-btn:hover, .theme-toggle-btn:hover { background: var(--surface-2); border-color: var(--accent); transform: translate3d(0, -1px, 0); }
+        .notif-bell-btn:active, .theme-toggle-btn:active { transform: scale(0.96); }
 
         .notif-count-badge {
             position: absolute;
@@ -243,54 +230,15 @@
             transform-origin: top right;
             transition: opacity 0.18s var(--ease-out), transform 0.22s var(--ease-out), visibility 0.18s var(--ease-out);
         }
-        .notif-popover.open {
-            opacity: 1;
-            visibility: visible;
-            pointer-events: auto;
-            transform: translate3d(0, 0, 0) scale(1);
-        }
+        .notif-popover.open { opacity: 1; visibility: visible; pointer-events: auto; transform: translate3d(0, 0, 0) scale(1); }
 
-        .notif-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            padding: 12px 14px;
-            border-bottom: 1px solid var(--border);
-            font-size: 0.88rem;
-            font-weight: 700;
-        }
+        .notif-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 0.88rem; font-weight: 700; }
         .notif-head-actions { display: flex; gap: 6px; }
-
-        .notif-list {
-            overflow: auto;
-            padding: 8px;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .notif-item {
-            display: flex;
-            align-items: flex-start;
-            gap: 10px;
-            padding: 10px;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-            background: var(--surface-2);
-            font-size: 0.82rem;
-        }
+        .notif-list { overflow: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+        .notif-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); font-size: 0.82rem; }
         .notif-item.unread { border-color: rgba(29, 92, 74, 0.35); background: var(--surface); }
 
-        .notif-sym {
-            width: 26px;
-            height: 26px;
-            border-radius: 8px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
+        .notif-sym { width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .notif-sym.info { background: var(--info-soft); color: var(--info); }
         .notif-sym.success { background: var(--accent-soft); color: var(--accent-hover); }
         .notif-sym.warning { background: var(--warn-soft); color: var(--warn); }
@@ -328,23 +276,6 @@
             line-height: 1.45;
         }
 
-        .theme-toggle-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 40px;
-            height: 40px;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-            background: var(--surface);
-            color: var(--ink);
-            cursor: pointer;
-            flex-shrink: 0;
-            transition: background 0.18s var(--ease-out), border-color 0.18s var(--ease-out), transform 0.16s var(--ease-out);
-        }
-        .theme-toggle-btn:hover { background: var(--surface-2); border-color: var(--accent); transform: translate3d(0, -1px, 0); }
-        .theme-toggle-btn:active { transform: scale(0.96); }
-
         .btn {
             display: inline-flex;
             align-items: center;
@@ -369,101 +300,28 @@
         .btn-danger { color: var(--danger); border-color: rgba(180, 35, 24, 0.28); background: var(--danger-soft); }
         .btn-sm { padding: 7px 14px; font-size: 0.82rem; border-radius: 8px; }
 
-        #openTrashBtn {
-            opacity: 1 !important;
-            filter: none !important;
-            pointer-events: auto !important;
-        }
+        #openTrashBtn { opacity: 1 !important; filter: none !important; pointer-events: auto !important; }
+        .is-guest-dimmed, .owner-dimmed { opacity: 0.48 !important; filter: grayscale(0.3) !important; pointer-events: auto !important; transition: opacity 0.18s ease, filter 0.18s ease; }
+        .owner-add-cta { display: inline-flex !important; visibility: visible !important; box-shadow: 0 6px 16px rgba(29, 92, 74, 0.22); white-space: nowrap; }
 
-        .is-guest-dimmed,
-        .owner-dimmed {
-            opacity: 0.48 !important;
-            filter: grayscale(0.3) !important;
-            pointer-events: auto !important;
-            transition: opacity 0.18s ease, filter 0.18s ease;
-        }
-
-        .owner-add-cta {
-            display: inline-flex !important;
-            visibility: visible !important;
-            box-shadow: 0 6px 16px rgba(29, 92, 74, 0.22);
-            white-space: nowrap;
-        }
-
-        .nav-tabs {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 18px;
-            border-bottom: 1px solid var(--border);
-            padding-bottom: 12px;
-            flex-wrap: wrap;
-        }
-        .nav-tab {
-            padding: 9px 18px;
-            border-radius: 10px;
-            border: 1px solid transparent;
-            background: transparent;
-            color: var(--ink-2);
-            font-weight: 600;
-            font-size: 0.92rem;
-            cursor: pointer;
-        }
+        .nav-tabs { display: flex; gap: 10px; margin-bottom: 18px; border-bottom: 1px solid var(--border); padding-bottom: 12px; flex-wrap: wrap; }
+        .nav-tab { padding: 9px 18px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--ink-2); font-weight: 600; font-size: 0.92rem; cursor: pointer; }
         .nav-tab.active { background: var(--accent-soft); color: var(--accent-hover); border-color: rgba(29, 92, 74, 0.22); }
 
         .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 18px; }
         .search-box { position: relative; flex: 1 1 260px; display: flex; align-items: center; }
-        .search-icon {
-            position: absolute;
-            left: 14px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--muted);
-            pointer-events: none;
-        }
-        .search-input {
-            width: 100%;
-            padding: 12px 16px 12px 42px;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-            background: var(--surface);
-            color: var(--ink);
-            font-size: 0.92rem;
-        }
+        .search-icon { position: absolute; left: 14px; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); pointer-events: none; }
+        .search-input { width: 100%; padding: 12px 16px 12px 42px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-size: 0.92rem; }
         .search-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
         .filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
         .filter-chip-wrap { position: relative; }
-        .filter-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 9px 13px;
-            border-radius: 999px;
-            border: 1px solid var(--border);
-            background: var(--surface);
-            color: var(--ink);
-            font-size: 0.85rem;
-            font-weight: 600;
-            cursor: pointer;
-        }
+        .filter-chip { display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-size: 0.85rem; font-weight: 600; cursor: pointer; }
         .filter-chip-icon, .filter-chip-caret { display: inline-flex; color: var(--muted); transition: transform 0.22s var(--ease-out); }
         .filter-chip-label { color: var(--muted); font-weight: 600; }
-        .filter-chip-value {
-            display: inline-flex;
-            align-items: center;
-            padding: 2px 8px;
-            border-radius: 999px;
-            background: var(--bg);
-            border: 1px solid var(--border);
-            color: var(--ink-2);
-            font-size: 0.78rem;
-            font-weight: 600;
-            max-width: 128px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
+        .filter-chip-value { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--border); color: var(--ink-2); font-size: 0.78rem; font-weight: 600; max-width: 128px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .filter-chip[aria-expanded="true"] .filter-chip-caret { transform: rotate(180deg); }
+
         .filter-popover {
             position: absolute;
             top: calc(100% + 8px);
@@ -487,134 +345,45 @@
             transition: opacity 0.18s var(--ease-out), transform 0.22s var(--ease-out), visibility 0.18s var(--ease-out);
         }
         .filter-popover.open { opacity: 1; visibility: visible; pointer-events: auto; transform: translate3d(0, 0, 0) scale(1); }
-        .filter-option {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            width: 100%;
-            padding: 8px 11px;
-            border: 0;
-            border-radius: 10px;
-            background: transparent;
-            color: var(--ink-2);
-            font-size: 0.85rem;
-            font-weight: 600;
-            text-align: left;
-            cursor: pointer;
-        }
+        .filter-option { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 8px 11px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2); font-size: 0.85rem; font-weight: 600; text-align: left; cursor: pointer; }
         .filter-option:hover, .filter-option.selected { background: var(--surface-2); color: var(--ink); font-weight: 700; }
-        .filter-reset-chip {
-            display: inline-flex;
-            align-items: center;
-            padding: 8px 12px;
-            border-radius: 999px;
-            border: 1px dashed var(--border);
-            background: transparent;
-            color: var(--muted);
-            font-size: 0.8rem;
-            font-weight: 700;
-            cursor: pointer;
-        }
+        .filter-reset-chip { display: inline-flex; align-items: center; padding: 8px 12px; border-radius: 999px; border: 1px dashed var(--border); background: transparent; color: var(--muted); font-size: 0.8rem; font-weight: 700; cursor: pointer; }
 
         .deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
-        .deck-card {
-            display: flex;
-            flex-direction: column;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            overflow: hidden;
-            box-shadow: var(--shadow);
-            animation: fadeUpIn 0.42s var(--ease-out) both;
-            animation-delay: calc(var(--stagger, 0) * 55ms);
-        }
+        .deck-card { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); animation: fadeUpIn 0.42s var(--ease-out) both; animation-delay: calc(var(--stagger, 0) * 55ms); }
         .deck-thumb { aspect-ratio: 16 / 9; background: var(--surface-2); border-bottom: 1px solid var(--border); overflow: hidden; }
         .deck-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .deck-body { padding: 20px 22px 16px; flex: 1; }
         .deck-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-        .badge-source {
-            display: inline-flex;
-            align-items: center;
-            padding: 4px 11px;
-            border-radius: 6px;
-            background: var(--accent-soft);
-            color: var(--accent-hover);
-            font-size: 0.75rem;
-            font-weight: 700;
-            white-space: nowrap;
-        }
+        .badge-source { display: inline-flex; align-items: center; padding: 4px 11px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-hover); font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
         .badge-count { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
         .deck-title { margin: 0 0 8px; font-size: 1.06rem; font-weight: 700; overflow-wrap: anywhere; }
         .deck-desc { margin: 0; font-size: 0.88rem; color: var(--ink-2); overflow-wrap: anywhere; }
-        .deck-actions {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 10px;
-            padding: 14px 22px 18px;
-            border-top: 1px solid var(--border);
-            background: var(--surface-2);
-        }
+        .deck-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 22px 18px; border-top: 1px solid var(--border); background: var(--surface-2); }
 
         .pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 22px; }
-        .page-btn {
-            min-width: 38px;
-            height: 38px;
-            padding: 0 12px;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-            background: var(--surface);
-            color: var(--ink);
-            font-size: 0.88rem;
-            font-weight: 600;
-            cursor: pointer;
-        }
+        .page-btn { min-width: 38px; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-size: 0.88rem; font-weight: 600; cursor: pointer; }
         .page-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
         .page-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-        .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px 26px; box-shadow: var(--shadow); }
+        .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px 26px; box-shadow: var(--shadow); margin-bottom: 20px; }
+        .panel-title { margin: 0 0 14px; font-size: 1.1rem; }
+        .panel-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+        .fb-time-preview { font-size: 0.82rem; color: var(--muted); }
+
         .field { margin-bottom: 16px; }
         .field label { display: block; font-size: 0.86rem; font-weight: 600; margin-bottom: 6px; color: var(--ink-2); }
-        .field input, .field textarea, .field select {
-            width: 100%;
-            padding: 12px 15px;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-            background: var(--bg);
-            color: var(--ink);
-            font-size: 0.92rem;
-            font-family: inherit;
-        }
+        .field input, .field textarea, .field select { width: 100%; padding: 12px 15px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); font-size: 0.92rem; font-family: inherit; }
         .field textarea { min-height: 96px; resize: vertical; }
         .field-hint { margin-top: 6px; font-size: 0.78rem; color: var(--muted); }
 
         .feedback-type-picker { display: inline-flex; flex-wrap: wrap; gap: 8px; }
-        .feedback-type-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            padding: 9px 14px;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-            background: var(--bg);
-            color: var(--ink-2);
-            font-size: 0.88rem;
-            font-weight: 600;
-            cursor: pointer;
-        }
+        .feedback-type-btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--ink-2); font-size: 0.88rem; font-weight: 600; cursor: pointer; }
         .feedback-type-btn svg { width: 15px; height: 15px; }
         .feedback-type-btn.active[data-type="suggestion"] { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
         .feedback-type-btn.active[data-type="comment"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-hover); }
 
-        .feedback-item {
-            padding: 18px 20px;
-            border-radius: 12px;
-            border: 1px solid var(--border);
-            background: var(--surface-2);
-            margin-bottom: 14px;
-            animation: fadeUpIn 0.38s var(--ease-out) both;
-            animation-delay: calc(var(--stagger, 0) * 50ms);
-        }
+        .feedback-item { padding: 18px 20px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); margin-bottom: 14px; animation: fadeUpIn 0.38s var(--ease-out) both; animation-delay: calc(var(--stagger, 0) * 50ms); }
         .feedback-item.is-pinned { border-color: rgba(29, 92, 74, 0.38); border-left: 3px solid var(--accent); }
         .feedback-meta { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; }
         .feedback-meta-left, .feedback-meta-right { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -622,58 +391,17 @@
         .feedback-tag svg { width: 13px; height: 13px; }
         .feedback-tag.suggestion { background: var(--warn-soft); color: var(--warn); }
         .feedback-tag.comment { background: var(--accent-soft); color: var(--accent-hover); }
-        .feedback-pin-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            padding: 4px 10px;
-            border-radius: 999px;
-            border: 1px solid var(--border);
-            background: var(--surface);
-            color: var(--ink-2);
-            font-size: 0.76rem;
-            font-weight: 600;
-            cursor: pointer;
-        }
+        .feedback-pin-btn { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--ink-2); font-size: 0.76rem; font-weight: 600; cursor: pointer; }
         .feedback-pin-btn svg { width: 13px; height: 13px; }
         .feedback-pin-btn.active { border-color: var(--accent); background: var(--accent); color: #fff; }
         .feedback-text { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
         .reaction-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-        .reaction-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            padding: 5px 12px;
-            border-radius: 999px;
-            border: 1px solid var(--border);
-            background: var(--surface);
-            color: var(--ink);
-            font-size: 0.82rem;
-            cursor: pointer;
-        }
+        .reaction-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-size: 0.82rem; cursor: pointer; }
         .reaction-chip.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-hover); font-weight: 700; }
-        .reaction-popover {
-            display: none;
-            flex-wrap: wrap;
-            gap: 6px;
-            padding: 8px 10px;
-            margin-top: 8px;
-            border-radius: 12px;
-            border: 1px solid var(--border);
-            background: var(--surface);
-        }
+        .reaction-popover { display: none; flex-wrap: wrap; gap: 6px; padding: 8px 10px; margin-top: 8px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); }
         .reaction-popover.open { display: flex; }
         .emoji-pick-btn { border: 0; background: var(--surface-2); border-radius: 8px; padding: 6px 9px; font-size: 1.05rem; cursor: pointer; }
-        .reaction-more-btn {
-            padding: 6px 13px;
-            border-radius: 999px;
-            border: 1px solid var(--accent);
-            background: var(--accent-soft);
-            color: var(--accent-hover);
-            font-size: 0.9rem;
-            font-weight: 700;
-            cursor: pointer;
-        }
+        .reaction-more-btn { padding: 6px 13px; border-radius: 999px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent-hover); font-size: 0.9rem; font-weight: 700; cursor: pointer; }
 
         .modal-backdrop, .nolink-overlay {
             position: fixed;
@@ -691,91 +419,28 @@
             transition: opacity 0.24s var(--ease-out), visibility 0.24s var(--ease-out);
         }
         .modal-backdrop.open, .nolink-overlay.open { opacity: 1; visibility: visible; pointer-events: auto; }
-        .modal-card {
-            width: min(960px, 100%);
-            max-height: 92vh;
-            overflow: auto;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 24px 26px;
-            box-shadow: 0 22px 54px rgba(0, 0, 0, 0.35);
-        }
+        .modal-card { width: min(960px, 100%); max-height: 92vh; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px 26px; box-shadow: 0 22px 54px rgba(0, 0, 0, 0.35); }
+        .modal-card--narrow { max-width: 560px; }
+        .modal-card--auth { max-width: 480px; }
         .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
         .modal-head h2 { margin: 0; font-size: 1.12rem; }
+        .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
 
         .notice-modal-backdrop { z-index: 220; }
-        .notice-card {
-            width: min(420px, 92vw);
-            padding: 26px 24px 22px;
-            border-radius: 18px;
-            border: 1px solid var(--border);
-            background: var(--surface);
-            text-align: center;
-            box-shadow: 0 22px 54px rgba(0, 0, 0, 0.35);
-        }
-        .notice-icon {
-            width: 54px;
-            height: 54px;
-            margin: 0 auto 14px;
-            border-radius: 16px;
-            background: var(--warn-soft);
-            color: var(--warn);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
+        .notice-card { width: min(420px, 92vw); padding: 26px 24px 22px; border-radius: 18px; border: 1px solid var(--border); background: var(--surface); text-align: center; box-shadow: 0 22px 54px rgba(0, 0, 0, 0.35); }
+        .notice-icon { width: 54px; height: 54px; margin: 0 auto 14px; border-radius: 16px; background: var(--warn-soft); color: var(--warn); display: inline-flex; align-items: center; justify-content: center; }
         .notice-message { margin: 0 0 20px; font-size: 0.94rem; color: var(--ink-2); line-height: 1.55; }
         .notice-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
 
-        .form-error {
-            display: none;
-            margin-bottom: 12px;
-            padding: 10px 12px;
-            border-radius: 10px;
-            border: 1px solid rgba(180, 35, 24, 0.3);
-            background: var(--danger-soft);
-            color: var(--danger);
-            font-size: 0.84rem;
-            font-weight: 600;
-        }
+        .form-error { display: none; margin-bottom: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(180, 35, 24, 0.3); background: var(--danger-soft); color: var(--danger); font-size: 0.84rem; font-weight: 600; }
 
         .nolink-overlay { z-index: 250; }
-        .nolink-card {
-            width: min(390px, 92vw);
-            padding: 26px 24px 22px;
-            border-radius: 18px;
-            border: 1px solid var(--border);
-            background: var(--surface);
-            text-align: center;
-        }
-        .nolink-icon {
-            width: 54px;
-            height: 54px;
-            margin: 0 auto 14px;
-            border-radius: 16px;
-            background: var(--danger-soft);
-            color: var(--danger);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
+        .nolink-card { width: min(390px, 92vw); padding: 26px 24px 22px; border-radius: 18px; border: 1px solid var(--border); background: var(--surface); text-align: center; }
+        .nolink-icon { width: 54px; height: 54px; margin: 0 auto 14px; border-radius: 16px; background: var(--danger-soft); color: var(--danger); display: inline-flex; align-items: center; justify-content: center; }
 
-        .lightbox {
-            position: fixed;
-            inset: 0;
-            background: rgba(8, 10, 9, 0.88);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            z-index: 200;
-            opacity: 0;
-            visibility: hidden;
-            pointer-events: none;
-        }
+        .lightbox { position: fixed; inset: 0; background: rgba(8, 10, 9, 0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; z-index: 200; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.2s var(--ease-out), visibility 0.2s var(--ease-out); }
         .lightbox.open { opacity: 1; visibility: visible; pointer-events: auto; }
-        .lightbox img { max-width: 96vw; max-height: 88vh; object-fit: contain; border-radius: 10px; }
+        .lightbox img { max-width: 96vw; max-height: 82vh; object-fit: contain; border-radius: 10px; }
 
         .status-toast {
             position: fixed;
@@ -801,24 +466,13 @@
 
         .viewer-page, .trash-page { display: none; min-height: calc(100vh - 96px); }
         .viewer-page.active, .trash-page.active { display: block; animation: viewEnter 0.34s var(--ease-out) both; }
-        .viewer-topbar {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 14px;
-            padding: 16px 22px;
-            border-radius: 14px;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            box-shadow: var(--shadow);
-            margin-bottom: 20px;
-        }
+        .viewer-topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 22px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 20px; }
         .viewer-meta, .viewer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
         .viewer-meta h2 { margin: 0; font-size: 1.15rem; }
         .viewer-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; box-shadow: var(--shadow); }
         .viewer-stage { aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: var(--surface-2); margin-bottom: 14px; cursor: zoom-in; }
         .viewer-stage img { width: 100%; height: 100%; object-fit: contain; display: block; }
+        .viewer-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-bottom: 14px; }
         .slide-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-top: 12px; }
         .slide-thumb-btn { padding: 4px; border-radius: 8px; border: 2px solid var(--border); background: var(--surface-2); cursor: pointer; text-align: center; font-size: 0.74rem; color: var(--ink-2); }
         .slide-thumb-btn.active { border-color: var(--accent); color: var(--accent-hover); font-weight: 700; }
@@ -828,39 +482,17 @@
         .slide-manager-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
         .slide-manager-head h3 { margin: 0; font-size: 0.98rem; }
         .slide-manager-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-        .slide-dropzone {
-            margin-bottom: 14px;
-            padding: 12px 14px;
-            border-radius: 10px;
-            border: 2px dashed var(--border);
-            background: var(--surface);
-            color: var(--muted);
-            text-align: center;
-            font-size: 0.78rem;
-            cursor: pointer;
-        }
+        .slide-dropzone { margin-bottom: 14px; padding: 12px 14px; border-radius: 10px; border: 2px dashed var(--border); background: var(--surface); color: var(--muted); text-align: center; font-size: 0.78rem; cursor: pointer; }
         .slide-dropzone.dragover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-hover); }
         .slide-manage-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
         .slide-manage-card { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 10px; display: flex; flex-direction: column; gap: 10px; }
-        .slide-manage-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); display: block; }
+        .slide-manage-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); display: block; cursor: pointer; }
         .slide-manage-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
         .slide-manage-label { font-size: 0.82rem; font-weight: 700; color: var(--ink-2); }
         .slide-manage-btns { display: flex; gap: 4px; }
 
-        .trash-badge {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 20px;
-            height: 20px;
-            padding: 0 6px;
-            border-radius: 999px;
-            background: var(--accent-soft);
-            color: var(--accent-hover);
-            font-size: 0.75rem;
-            font-weight: 700;
-        }
-        .trash-empty { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 36px 24px; text-align: center; color: var(--muted); }
+        .trash-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-hover); font-size: 0.75rem; font-weight: 700; }
+        .trash-empty { grid-column: 1 / -1; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 36px 24px; text-align: center; color: var(--muted); }
 
         @media (max-width: 780px) {
             .container { padding: 16px 16px 64px; }
@@ -905,8 +537,8 @@
                             <div class="notif-head">
                                 <span>Thông báo</span>
                                 <div class="notif-head-actions">
-                                    <button type="button" class="btn btn-sm" id="markAllReadNotifBtn" style="padding:3px 8px;">Đã đọc hết</button>
-                                    <button type="button" class="btn btn-sm" id="clearNotifBtn" style="padding:3px 8px;">Xóa</button>
+                                    <button type="button" class="btn btn-sm" id="markAllReadNotifBtn">Đã đọc hết</button>
+                                    <button type="button" class="btn btn-sm" id="clearNotifBtn">Xóa</button>
                                 </div>
                             </div>
                             <div class="notif-list" id="notifList"></div>
@@ -950,42 +582,30 @@
                     <div class="filter-chips" id="filterChipsBar" role="group" aria-label="Bộ lọc bài thuyết trình">
                         <div class="filter-chip-wrap">
                             <button type="button" class="filter-chip" id="sourceChipBtn" aria-expanded="false" aria-controls="sourcePopover">
-                                <span class="filter-chip-icon" aria-hidden="true">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>
-                                </span>
+                                <span class="filter-chip-icon" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg></span>
                                 <span class="filter-chip-label">Nguồn</span>
                                 <span class="filter-chip-value" id="sourceChipValue">Tất cả</span>
-                                <span class="filter-chip-caret" aria-hidden="true">
-                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                                </span>
+                                <span class="filter-chip-caret" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
                             </button>
                             <div class="filter-popover" id="sourcePopover" role="listbox"></div>
                         </div>
 
                         <div class="filter-chip-wrap">
                             <button type="button" class="filter-chip" id="topicChipBtn" aria-expanded="false" aria-controls="topicPopover">
-                                <span class="filter-chip-icon" aria-hidden="true">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path></svg>
-                                </span>
+                                <span class="filter-chip-icon" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path></svg></span>
                                 <span class="filter-chip-label">Chủ đề</span>
                                 <span class="filter-chip-value" id="topicChipValue">Tất cả</span>
-                                <span class="filter-chip-caret" aria-hidden="true">
-                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                                </span>
+                                <span class="filter-chip-caret" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
                             </button>
                             <div class="filter-popover" id="topicPopover" role="listbox"></div>
                         </div>
 
                         <div class="filter-chip-wrap">
                             <button type="button" class="filter-chip" id="lengthChipBtn" aria-expanded="false" aria-controls="lengthPopover">
-                                <span class="filter-chip-icon" aria-hidden="true">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="15" y2="12"></line><line x1="4" y1="18" x2="11" y2="18"></line></svg>
-                                </span>
+                                <span class="filter-chip-icon" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="15" y2="12"></line><line x1="4" y1="18" x2="11" y2="18"></line></svg></span>
                                 <span class="filter-chip-label">Độ dài</span>
                                 <span class="filter-chip-value" id="lengthChipValue">Tất cả</span>
-                                <span class="filter-chip-caret" aria-hidden="true">
-                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                                </span>
+                                <span class="filter-chip-caret" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
                             </button>
                             <div class="filter-popover" id="lengthPopover" role="listbox"></div>
                         </div>
@@ -993,41 +613,14 @@
                         <button type="button" class="filter-reset-chip" id="resetFiltersBtn" hidden>× Đặt lại</button>
                     </div>
 
-                    <select id="categorySelect" aria-hidden="true" style="display:none;">
-                        <option value="all">Tất cả</option>
-                        <option value="Canva">Canva</option>
-                        <option value="Google Slide">Google Slide</option>
-                        <option value="PowerPoint">PowerPoint</option>
-                        <option value="Pitch">Pitch</option>
-                        <option value="Keynote">Keynote</option>
-                        <option value="Figma">Figma</option>
-                        <option value="Notion">Notion</option>
-                        <option value="Gamma">Gamma</option>
-                        <option value="Khác">Khác</option>
+                    <select id="categorySelect" aria-hidden="true" hidden>
+                        <option value="all">Tất cả</option><option value="Canva">Canva</option><option value="Google Slide">Google Slide</option><option value="PowerPoint">PowerPoint</option><option value="Pitch">Pitch</option><option value="Keynote">Keynote</option><option value="Figma">Figma</option><option value="Notion">Notion</option><option value="Gamma">Gamma</option><option value="Khác">Khác</option>
                     </select>
-                    <select id="topicSelect" aria-hidden="true" style="display:none;">
-                        <option value="all">Tất cả</option>
-                        <option value="Văn học">Văn học</option>
-                        <option value="Toán học">Toán học</option>
-                        <option value="Vật lý">Vật lý</option>
-                        <option value="Địa lý">Địa lý</option>
-                        <option value="Lịch sử">Lịch sử</option>
-                        <option value="Khoa học viễn tưởng">Khoa học viễn tưởng</option>
-                        <option value="Hóa học">Hóa học</option>
-                        <option value="Sinh học">Sinh học</option>
-                        <option value="Tin học">Tin học</option>
-                        <option value="Ngoại ngữ">Ngoại ngữ</option>
-                        <option value="Kinh tế">Kinh tế</option>
-                        <option value="Nghệ thuật">Nghệ thuật</option>
-                        <option value="Khác">Khác</option>
+                    <select id="topicSelect" aria-hidden="true" hidden>
+                        <option value="all">Tất cả</option><option value="Văn học">Văn học</option><option value="Toán học">Toán học</option><option value="Vật lý">Vật lý</option><option value="Địa lý">Địa lý</option><option value="Lịch sử">Lịch sử</option><option value="Khoa học viễn tưởng">Khoa học viễn tưởng</option><option value="Hóa học">Hóa học</option><option value="Sinh học">Sinh học</option><option value="Tin học">Tin học</option><option value="Ngoại ngữ">Ngoại ngữ</option><option value="Kinh tế">Kinh tế</option><option value="Nghệ thuật">Nghệ thuật</option><option value="Khác">Khác</option>
                     </select>
-                    <select id="lengthSelect" aria-hidden="true" style="display:none;">
-                        <option value="all">Tất cả</option>
-                        <option value="1-10">1 → 10 slide</option>
-                        <option value="11-20">11 → 20 slide</option>
-                        <option value="21-30">21 → 30 slide</option>
-                        <option value="31-50">31 → 50 slide</option>
-                        <option value="51+">Trên 50 slide</option>
+                    <select id="lengthSelect" aria-hidden="true" hidden>
+                        <option value="all">Tất cả</option><option value="1-10">1 → 10 slide</option><option value="11-20">11 → 20 slide</option><option value="21-30">21 → 30 slide</option><option value="31-50">31 → 50 slide</option><option value="51+">Trên 50 slide</option>
                     </select>
                 </div>
 
@@ -1036,8 +629,8 @@
             </section>
 
             <section id="feedbackView" hidden>
-                <div class="panel" style="margin-bottom:20px;">
-                    <h2 style="margin:0 0 14px;font-size:1.1rem;">Gửi góp ý</h2>
+                <div class="panel">
+                    <h2 class="panel-title">Gửi góp ý</h2>
                     <form id="feedbackForm">
                         <div class="field">
                             <label for="fbAuthor">Tên của bạn (không bắt buộc)</label>
@@ -1061,9 +654,9 @@
                             <label for="fbText">Nội dung góp ý</label>
                             <textarea id="fbText" required placeholder="Chia sẻ ý kiến hoặc đề xuất slide mới..."></textarea>
                         </div>
-                        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+                        <div class="panel-footer">
                             <button type="submit" class="btn btn-primary">Gửi góp ý</button>
-                            <span id="fbTimestampPreview" style="font-size:0.82rem;color:var(--muted);" aria-live="polite"></span>
+                            <span id="fbTimestampPreview" class="fb-time-preview" aria-live="polite"></span>
                         </div>
                     </form>
                 </div>
@@ -1092,7 +685,7 @@
                     <img id="viewerImg" alt="Slide đang xem">
                 </div>
 
-                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin-bottom:14px;">
+                <div class="viewer-controls">
                     <button type="button" class="btn" id="prevSlideBtn">← Slide trước</button>
                     <button type="button" class="btn" id="zoomSlideBtn">Phóng to</button>
                     <button type="button" class="btn btn-primary" id="nextSlideBtn">Slide tiếp →</button>
@@ -1104,7 +697,7 @@
                     <div class="slide-manager-head">
                         <h3>Quản lý slide</h3>
                         <div class="slide-manager-actions">
-                            <input type="file" id="slideFileInput" accept="image/*,application/pdf,.pdf" multiple style="display:none;">
+                            <input type="file" id="slideFileInput" accept="image/*,application/pdf,.pdf" multiple hidden>
                             <button type="button" class="btn btn-primary btn-sm" id="addSlideFilesBtn">+ Thêm ảnh / PDF</button>
                             <button type="button" class="btn btn-sm" id="addBlankSlideBtn">+ Trang trống</button>
                         </div>
@@ -1125,8 +718,8 @@
                 </div>
                 <div class="viewer-actions">
                     <button type="button" class="btn btn-primary btn-sm" id="restoreAllTrashBtn" hidden>Khôi phục tất cả</button>
-                    <button type="button" class="btn btn-danger btn-sm" id="emptyTrashBtn" hidden style="display:inline-flex;align-items:center;gap:7px;">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true" style="flex-shrink:0;">
+                    <button type="button" class="btn btn-danger btn-sm" id="emptyTrashBtn" hidden>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M9.9 3.6 11.1 7.2l3.6 1.2-3.6 1.2L9.9 13.2 8.7 9.6 5.1 8.4l3.6-1.2 1.2-3.6Z"></path>
                             <path d="M17.5 12.2l.7 2.1 2.1.7-2.1.7-.7 2.1-.7-2.1-2.1-.7 2.1-.7.7-2.1Z"></path>
                             <path d="M15.8 3.5l.45 1.35 1.35.45-1.35.45-.45 1.35-.45-1.35-1.35-.45 1.35-.45.45-1.35Z"></path>
@@ -1141,7 +734,7 @@
     </div>
 
     <div class="modal-backdrop" id="addDeckModal" aria-hidden="true">
-        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="addDeckTitle" style="max-width:560px;">
+        <div class="modal-card modal-card--narrow" role="dialog" aria-modal="true" aria-labelledby="addDeckTitle">
             <div class="modal-head">
                 <h2 id="addDeckTitle">Thêm bài thuyết trình mới</h2>
                 <button type="button" class="btn btn-sm" id="closeAddDeckBtn" aria-label="Đóng">×</button>
@@ -1155,33 +748,13 @@
                 <div class="field">
                     <label for="deckSourceInput">Nguồn</label>
                     <select id="deckSourceInput">
-                        <option value="Canva">Canva</option>
-                        <option value="Google Slide">Google Slide</option>
-                        <option value="PowerPoint">PowerPoint</option>
-                        <option value="Pitch">Pitch</option>
-                        <option value="Keynote">Keynote</option>
-                        <option value="Figma">Figma</option>
-                        <option value="Notion">Notion</option>
-                        <option value="Gamma">Gamma</option>
-                        <option value="Khác">Khác</option>
+                        <option value="Canva">Canva</option><option value="Google Slide">Google Slide</option><option value="PowerPoint">PowerPoint</option><option value="Pitch">Pitch</option><option value="Keynote">Keynote</option><option value="Figma">Figma</option><option value="Notion">Notion</option><option value="Gamma">Gamma</option><option value="Khác">Khác</option>
                     </select>
                 </div>
                 <div class="field">
                     <label for="deckTopicInput">Chủ đề</label>
                     <select id="deckTopicInput">
-                        <option value="Văn học">Văn học</option>
-                        <option value="Toán học">Toán học</option>
-                        <option value="Vật lý">Vật lý</option>
-                        <option value="Địa lý">Địa lý</option>
-                        <option value="Lịch sử">Lịch sử</option>
-                        <option value="Khoa học viễn tưởng">Khoa học viễn tưởng</option>
-                        <option value="Hóa học">Hóa học</option>
-                        <option value="Sinh học">Sinh học</option>
-                        <option value="Tin học">Tin học</option>
-                        <option value="Ngoại ngữ">Ngoại ngữ</option>
-                        <option value="Kinh tế">Kinh tế</option>
-                        <option value="Nghệ thuật">Nghệ thuật</option>
-                        <option value="Khác">Khác</option>
+                        <option value="Văn học">Văn học</option><option value="Toán học">Toán học</option><option value="Vật lý">Vật lý</option><option value="Địa lý">Địa lý</option><option value="Lịch sử">Lịch sử</option><option value="Khoa học viễn tưởng">Khoa học viễn tưởng</option><option value="Hóa học">Hóa học</option><option value="Sinh học">Sinh học</option><option value="Tin học">Tin học</option><option value="Ngoại ngữ">Ngoại ngữ</option><option value="Kinh tế">Kinh tế</option><option value="Nghệ thuật">Nghệ thuật</option><option value="Khác">Khác</option>
                     </select>
                 </div>
                 <div class="field">
@@ -1198,7 +771,7 @@
                     <div class="field-hint" id="deckFilesSelectionHint">Không chọn tệp sẽ tạo slide bìa tự động.</div>
                 </div>
                 <div class="form-error" id="addDeckError" role="alert"></div>
-                <div style="display:flex;gap:10px;justify-content:flex-end;">
+                <div class="modal-actions">
                     <button type="button" class="btn" id="cancelAddDeckBtn">Hủy</button>
                     <button type="submit" class="btn btn-primary" id="submitAddDeckBtn">Lưu bài</button>
                 </div>
@@ -1214,7 +787,7 @@
                     <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                 </svg>
             </div>
-            <h2 id="ownerNoticeTitle" style="margin:0 0 8px;font-size:1.1rem;">Yêu cầu quyền Chủ web</h2>
+            <h2 id="ownerNoticeTitle" class="panel-title">Yêu cầu quyền Chủ web</h2>
             <p class="notice-message" id="ownerNoticeMessage">Bạn không phải chủ web, vui lòng đăng nhập để có thể chỉnh sửa theo ý muốn.</p>
             <div class="notice-actions">
                 <button type="button" class="btn" id="closeOwnerNoticeBtn">Đóng</button>
@@ -1224,7 +797,7 @@
     </div>
 
     <div class="modal-backdrop" id="ownerLoginModal" aria-hidden="true">
-        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="ownerLoginTitle" style="max-width:480px;">
+        <div class="modal-card modal-card--auth" role="dialog" aria-modal="true" aria-labelledby="ownerLoginTitle">
             <div class="modal-head">
                 <h2 id="ownerLoginTitle">Đăng nhập Chủ web (Gmail + OTP)</h2>
                 <button type="button" class="btn btn-sm" id="closeOwnerLoginBtn" aria-label="Đóng">×</button>
@@ -1249,7 +822,7 @@
                     <input type="text" id="ownerOtpInput" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required placeholder="Nhập 6 chữ số OTP...">
                 </div>
                 <div class="form-error" id="ownerLoginError" role="alert"></div>
-                <div style="display:flex;gap:10px;justify-content:flex-end;">
+                <div class="modal-actions">
                     <button type="button" class="btn" id="cancelOwnerLoginBtn">Hủy</button>
                     <button type="submit" class="btn btn-primary" id="submitOtpLoginBtn">Xác nhận OTP</button>
                 </div>
@@ -1265,14 +838,15 @@
             <div class="nolink-icon" aria-hidden="true">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path><line x1="2" y1="2" x2="22" y2="22"></line></svg>
             </div>
-            <h3 style="margin:0 0 8px;">Bài thuyết trình này không có link</h3>
-            <p style="margin:0 0 18px;font-size:0.88rem;color:var(--muted);">Chưa có liên kết ngoài cho bài thuyết trình này.</p>
+            <h3 class="panel-title">Bài thuyết trình này không có link</h3>
+            <p class="notice-message">Chưa có liên kết ngoài cho bài thuyết trình này.</p>
             <button type="button" class="btn btn-primary btn-sm" id="closeNoLinkBtn">Đã hiểu</button>
         </div>
     </div>
 
     <div class="lightbox" id="lightbox" aria-hidden="true">
         <img id="lightboxImg" alt="Ảnh slide phóng to">
+        <button type="button" class="btn btn-sm" id="closeLightboxBtn">Đóng (Esc)</button>
     </div>
 
     <div class="status-toast" id="toast" role="status" aria-live="polite">
@@ -1302,9 +876,6 @@
             const IDB_NAME = "slide_free_db_v1";
             const IDB_STORE = "kv_store";
 
-            const DEFAULT_DECKS = [];
-            const DEFAULT_FEEDBACK = [];
-
             const PRIMARY_EMOJIS = ["👍", "❤️", "👏", "🔥", "💡", "🎉"];
             const EXTRA_EMOJIS = ["🚀", "✨", "🙌", "💯", "🤔", "😍"];
 
@@ -1323,12 +894,30 @@
                 comment: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>`
             };
 
-            function byId(id) { return document.getElementById(id); }
+            const byId = (id) => document.getElementById(id);
 
             function escapeHtml(value) {
                 return String(value == null ? "" : value)
                     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
                     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+            }
+
+            function sanitizeExternalUrl(raw) {
+                const val = typeof raw === "string" ? raw.trim() : "";
+                if (!val) return "";
+                try {
+                    const parsed = new URL(val);
+                    return (parsed.protocol === "https:" || parsed.protocol === "http:") ? parsed.toString() : "";
+                } catch (_) { return ""; }
+            }
+
+            function sanitizeSlideSrc(src, fallback) {
+                if (typeof src !== "string") return fallback || "";
+                const trimmed = src.trim();
+                if (/^data:image\/(png|jpe?g|webp|gif|svg\+xml);/i.test(trimmed) || /^blob:/i.test(trimmed)) {
+                    return trimmed;
+                }
+                return sanitizeExternalUrl(trimmed) || (fallback || "");
             }
 
             function formatFullDateTime(input) {
@@ -1341,7 +930,6 @@
                     const parsed = Date.parse(trimmed);
                     date = Number.isNaN(parsed) ? new Date() : new Date(parsed);
                 } else date = new Date();
-
                 if (Number.isNaN(date.getTime())) date = new Date();
 
                 try {
@@ -1359,18 +947,9 @@
                 return `${pad(date.getHours())}:${pad(date.getMinutes())} ${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
             }
 
-            function sanitizeExternalUrl(raw) {
-                const val = typeof raw === "string" ? raw.trim() : "";
-                if (!val) return "";
-                try {
-                    const parsed = new URL(val);
-                    return (parsed.protocol === "https:" || parsed.protocol === "http:") ? parsed.toString() : "";
-                } catch (_) { return ""; }
-            }
-
             function isNetworkOrCorsError(msg) {
                 const s = String(msg || "").toLowerCase();
-                return s.includes("failed to fetch") || s.includes("networkerror") || s.includes("cors") || s.includes("load failed") || s.includes("abort");
+                return ["failed to fetch", "networkerror", "cors", "load failed", "abort"].some((k) => s.includes(k));
             }
 
             function makeSlideSvg(title, subtitle, accent) {
@@ -1449,20 +1028,16 @@
                 } catch (_) { return ""; }
             }
 
-            function isValidOwnerSession(session) {
-                return Boolean(session && session.verified === true && typeof session.email === "string" && session.email.trim());
-            }
-            function loadOwnerSession() {
+            const isValidOwnerSession = (s) => Boolean(s && s.verified === true && typeof s.email === "string" && s.email.trim());
+            const loadOwnerSession = () => {
                 const parsed = readJsonStorage(STORAGE_OWNER_SESSION_KEY, null);
                 return isValidOwnerSession(parsed) ? parsed : null;
-            }
-            function isOwnerVerified() {
-                return isValidOwnerSession(ownerSession);
-            }
+            };
+            const isOwnerVerified = () => isValidOwnerSession(ownerSession);
 
-            let decks = Array.isArray(readJsonStorage(STORAGE_DECKS_KEY, DEFAULT_DECKS)) ? readJsonStorage(STORAGE_DECKS_KEY, DEFAULT_DECKS) : DEFAULT_DECKS.slice();
+            let decks = Array.isArray(readJsonStorage(STORAGE_DECKS_KEY, [])) ? readJsonStorage(STORAGE_DECKS_KEY, []) : [];
             let trashDecks = Array.isArray(readJsonStorage(STORAGE_TRASH_KEY, [])) ? readJsonStorage(STORAGE_TRASH_KEY, []) : [];
-            let feedbackItems = Array.isArray(readJsonStorage(STORAGE_FB_KEY, DEFAULT_FEEDBACK)) ? readJsonStorage(STORAGE_FB_KEY, DEFAULT_FEEDBACK) : DEFAULT_FEEDBACK.slice();
+            let feedbackItems = Array.isArray(readJsonStorage(STORAGE_FB_KEY, [])) ? readJsonStorage(STORAGE_FB_KEY, []) : [];
             let notifications = Array.isArray(readJsonStorage(STORAGE_NOTIF_KEY, [])) ? readJsonStorage(STORAGE_NOTIF_KEY, []) : [];
             let ownerSession = loadOwnerSession();
 
@@ -1478,18 +1053,18 @@
             let toastTimer = null;
             let noLinkTimer = null;
 
+            function syncDeckToApi(deck) {
+                if (!deck || !isOwnerVerified() || typeof window.saveDeckApi !== "function") return;
+                window.saveDeckApi(deck).catch((err) => console.warn("Sync deck API failed:", err.message));
+            }
+
             function renderNotifications() {
                 const list = byId("notifList");
                 const badge = byId("notifCountBadge");
                 const unreadCount = notifications.filter((n) => !n.read).length;
-
                 if (badge) {
-                    if (unreadCount > 0) {
-                        badge.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
-                        badge.hidden = false;
-                    } else {
-                        badge.hidden = true;
-                    }
+                    badge.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
+                    badge.hidden = unreadCount === 0;
                 }
                 if (!list) return;
                 if (!notifications.length) {
@@ -1498,15 +1073,7 @@
                 }
                 list.innerHTML = notifications.map((n) => {
                     const type = ["info", "success", "warning", "error"].includes(n.type) ? n.type : "info";
-                    return `
-                        <div class="notif-item ${n.read ? "" : "unread"}">
-                            <span class="notif-sym ${type}" aria-hidden="true">${NOTIF_SVG[type]}</span>
-                            <div class="notif-body">
-                                <p class="notif-msg">${escapeHtml(n.message || "")}</p>
-                                <div class="notif-time">${escapeHtml(n.time || "")}</div>
-                            </div>
-                        </div>
-                    `;
+                    return `<div class="notif-item ${n.read ? "" : "unread"}"><span class="notif-sym ${type}" aria-hidden="true">${NOTIF_SVG[type]}</span><div class="notif-body"><p class="notif-msg">${escapeHtml(n.message || "")}</p><div class="notif-time">${escapeHtml(n.time || "")}</div></div></div>`;
                 }).join("");
             }
 
@@ -1539,16 +1106,14 @@
             }
 
             function ensureWelcomeNotification() {
-                const exists = notifications.some((n) => n && n.message === WELCOME_NOTIFICATION_MESSAGE);
-                if (!exists) {
-                    const entry = {
+                if (!notifications.some((n) => n && n.message === WELCOME_NOTIFICATION_MESSAGE)) {
+                    notifications = notifications.concat([{
                         id: "ntf-welcome",
                         message: WELCOME_NOTIFICATION_MESSAGE,
                         type: "info",
                         time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
                         read: false
-                    };
-                    notifications = notifications.concat([entry]).slice(0, MAX_NOTIFICATIONS);
+                    }]).slice(0, MAX_NOTIFICATIONS);
                     writeJsonStorage(STORAGE_NOTIF_KEY, notifications);
                 }
                 renderNotifications();
@@ -1562,8 +1127,7 @@
             }
 
             function canAutoSyncApi() {
-                if (loadApiBaseUrl()) return true;
-                return window.location.protocol === "http:" || window.location.protocol === "https:";
+                return Boolean(loadApiBaseUrl()) || window.location.protocol === "http:" || window.location.protocol === "https:";
             }
 
             async function apiRequest(pathname, options) {
@@ -1617,9 +1181,9 @@
                 throw new Error("Chưa cấu hình API Base URL hoặc backend xác minh OTP.");
             }
 
-            function getSystemTheme() {
+            const getSystemTheme = () => {
                 try { return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; } catch (_) { return "light"; }
-            }
+            };
             function applyTheme(theme) {
                 const mode = theme === "dark" ? "dark" : "light";
                 document.documentElement.setAttribute("data-theme", mode);
@@ -1641,6 +1205,13 @@
                 });
             }
 
+            function updateTrashBadge() {
+                const badge = byId("trashCountBadge");
+                if (!badge) return;
+                badge.textContent = String(trashDecks.length);
+                badge.hidden = trashDecks.length === 0;
+            }
+
             function applyOwnerPermissionsUI() {
                 const verified = isOwnerVerified();
                 const badge = byId("ownerStatusBadge");
@@ -1654,25 +1225,8 @@
                     authBtn.setAttribute("aria-pressed", verified ? "true" : "false");
                     authBtn.title = verified ? "Bấm để đăng xuất Chủ web" : "Đăng nhập Chủ web";
                 }
-                const addBtn = byId("ownerAddDeckBtn");
-                if (addBtn) {
-                    addBtn.hidden = false;
-                    addBtn.style.display = "inline-flex";
-                    addBtn.style.visibility = "visible";
-                }
                 updateTrashBadge();
                 syncOwnerDimmedState();
-            }
-
-            function updateTrashBadge() {
-                const badge = byId("trashCountBadge");
-                if (!badge) return;
-                if (trashDecks.length > 0) {
-                    badge.textContent = String(trashDecks.length);
-                    badge.hidden = false;
-                } else {
-                    badge.hidden = true;
-                }
             }
 
             function openModal(id) {
@@ -1687,13 +1241,11 @@
                 el.classList.remove("open");
                 el.setAttribute("aria-hidden", "true");
             }
-
             function openOwnerNoticeModal(message) {
                 const msgEl = byId("ownerNoticeMessage");
                 if (msgEl) msgEl.textContent = message || OWNER_GUARD_MESSAGE;
                 openModal("ownerNoticeModal");
             }
-
             function openOwnerLoginModal() {
                 otpTargetEmail = "";
                 otpExpiresAt = 0;
@@ -1713,78 +1265,55 @@
                 if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = "Gửi OTP"; }
                 openModal("ownerLoginModal");
             }
-
             function guardOwnerAction(_actionLabel, options) {
                 if (isOwnerVerified()) return true;
-                const opts = options || {};
-                const msg = opts.message || OWNER_GUARD_MESSAGE;
+                const msg = (options && options.message) || OWNER_GUARD_MESSAGE;
                 pushNotification(msg, "warning", false);
                 openOwnerNoticeModal(msg);
                 return false;
             }
-
             function setDeckFormError(message) {
                 const errEl = byId("addDeckError");
                 if (!errEl) return;
-                if (message) {
-                    errEl.textContent = message;
-                    errEl.style.display = "block";
-                } else {
-                    errEl.textContent = "";
-                    errEl.style.display = "none";
-                }
+                errEl.textContent = message || "";
+                errEl.style.display = message ? "block" : "none";
             }
-
             function updateDeckFilesHint(fileList) {
                 const hintEl = byId("deckFilesSelectionHint");
                 if (!hintEl) return;
                 const count = fileList ? fileList.length : 0;
-                hintEl.textContent = count > 0
-                    ? `Đã chọn ${count} tệp (sẽ tự tách thành slide).`
-                    : "Không chọn tệp sẽ tạo slide bìa tự động.";
+                hintEl.textContent = count > 0 ? `Đã chọn ${count} tệp (sẽ tự tách thành slide).` : "Không chọn tệp sẽ tạo slide bìa tự động.";
             }
 
             function openAddDeckModalForCreate() {
                 if (!guardOwnerAction("thêm bài thuyết trình")) return;
-                const titleEl = byId("addDeckTitle");
-                const editIdEl = byId("editingDeckIdInput");
-                const formEl = byId("addDeckForm");
-                const submitBtn = byId("submitAddDeckBtn");
-                if (titleEl) titleEl.textContent = "Thêm bài thuyết trình mới";
-                if (editIdEl) editIdEl.value = "";
-                if (formEl) formEl.reset();
-                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Lưu bài"; }
+                byId("addDeckTitle").textContent = "Thêm bài thuyết trình mới";
+                byId("editingDeckIdInput").value = "";
+                byId("addDeckForm").reset();
+                byId("submitAddDeckBtn").disabled = false;
+                byId("submitAddDeckBtn").textContent = "Lưu bài";
                 setDeckFormError("");
                 updateDeckFilesHint(null);
                 openModal("addDeckModal");
-                const titleInput = byId("deckTitleInput");
-                if (titleInput) setTimeout(() => titleInput.focus(), 40);
+                setTimeout(() => byId("deckTitleInput")?.focus(), 40);
             }
 
             function openAddDeckModalForEdit(deck) {
                 if (!guardOwnerAction("sửa bài thuyết trình") || !deck) return;
-                const titleEl = byId("addDeckTitle");
-                const editIdEl = byId("editingDeckIdInput");
-                const formEl = byId("addDeckForm");
-                const submitBtn = byId("submitAddDeckBtn");
-                if (formEl) formEl.reset();
-                if (titleEl) titleEl.textContent = "Sửa bài thuyết trình";
-                if (editIdEl) editIdEl.value = deck.id || "";
-                const titleInput = byId("deckTitleInput");
-                const sourceInput = byId("deckSourceInput");
-                const topicInput = byId("deckTopicInput");
-                const descInput = byId("deckDescInput");
-                const linkInput = byId("deckLinkInput");
-                if (titleInput) titleInput.value = deck.title || "";
-                if (sourceInput) sourceInput.value = deck.source || "Khác";
-                if (topicInput) topicInput.value = deck.topic || "Khác";
-                if (descInput) descInput.value = deck.desc || "";
-                if (linkInput) linkInput.value = deck.downloadUrl || "";
-                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Lưu bài"; }
+                byId("addDeckForm").reset();
+                byId("addDeckTitle").textContent = "Sửa bài thuyết trình";
+                byId("editingDeckIdInput").value = deck.id || "";
+                byId("deckTitleInput").value = deck.title || "";
+                byId("deckSourceInput").value = deck.source || "Khác";
+                byId("deckTopicInput").value = deck.topic || "Khác";
+                byId("deckDescInput").value = deck.desc || "";
+                byId("deckLinkInput").value = deck.downloadUrl || "";
+                byId("submitAddDeckBtn").disabled = false;
+                byId("submitAddDeckBtn").textContent = "Lưu bài";
                 setDeckFormError("");
                 updateDeckFilesHint(null);
                 openModal("addDeckModal");
-                if (titleInput) setTimeout(() => titleInput.focus(), 40);
+                setTimeout(() => byId("deckTitleInput")?.focus(), 40);
             }
 
             function showPage(page) {
@@ -1795,7 +1324,6 @@
                 if (viewer) viewer.classList.toggle("active", page === "viewer");
                 if (trash) trash.classList.toggle("active", page === "trash");
             }
-
             function openTrashPage() {
                 showPage("trash");
                 renderTrash();
@@ -1809,10 +1337,10 @@
                 const pager = byId("deckPagination");
                 if (!grid) return;
 
-                const q = ((byId("searchInput") && byId("searchInput").value) || "").trim().toLowerCase();
-                const cat = (byId("categorySelect") && byId("categorySelect").value) || "all";
-                const topic = (byId("topicSelect") && byId("topicSelect").value) || "all";
-                const lenFilter = (byId("lengthSelect") && byId("lengthSelect").value) || "all";
+                const q = (byId("searchInput")?.value || "").trim().toLowerCase();
+                const cat = byId("categorySelect")?.value || "all";
+                const topic = byId("topicSelect")?.value || "all";
+                const lenFilter = byId("lengthSelect")?.value || "all";
 
                 const filtered = decks.filter((d) => {
                     const matchQ = !q || (d.title || "").toLowerCase().includes(q) || (d.desc || "").toLowerCase().includes(q);
@@ -1829,7 +1357,7 @@
                 });
 
                 if (!filtered.length) {
-                    grid.innerHTML = `<div class="trash-empty" style="grid-column:1/-1;">Chưa có bài thuyết trình nào.</div>`;
+                    grid.innerHTML = `<div class="trash-empty">Chưa có bài thuyết trình nào.</div>`;
                     if (pager) pager.innerHTML = "";
                     syncOwnerDimmedState();
                     return;
@@ -1840,7 +1368,8 @@
                 const slice = filtered.slice((currentPage - 1) * DECKS_PER_PAGE, currentPage * DECKS_PER_PAGE);
 
                 grid.innerHTML = slice.map((d, i) => {
-                    const thumb = (d.slides && d.slides[0]) || makeSlideSvg(d.title, d.source, "#1d5c4a");
+                    const fallback = makeSlideSvg(d.title, d.source, "#1d5c4a");
+                    const thumb = sanitizeSlideSrc(d.slides && d.slides[0], fallback);
                     return `
                         <article class="deck-card" style="--stagger:${i}">
                             <div class="deck-thumb"><img src="${thumb}" alt="${escapeHtml(d.title)}"></div>
@@ -1862,7 +1391,7 @@
                 }).join("");
 
                 if (pager) {
-                    if (totalPages <= 1) { pager.innerHTML = ""; }
+                    if (totalPages <= 1) pager.innerHTML = "";
                     else {
                         let html = `<button type="button" class="page-btn" data-page="${currentPage - 1}" ${currentPage === 1 ? "disabled" : ""}>←</button>`;
                         for (let p = 1; p <= totalPages; p++) html += `<button type="button" class="page-btn ${p === currentPage ? "active" : ""}" data-page="${p}">${p}</button>`;
@@ -1880,7 +1409,7 @@
                 updateTrashBadge();
                 if (!list) return;
                 if (!trashDecks.length) {
-                    list.innerHTML = `<div class="trash-empty" style="grid-column:1/-1;">Không có slide nào trong đây đâu, hãy ra ngoài thư viện để tìm cho mình slide phù hợp hơn nhé</div>`;
+                    list.innerHTML = `<div class="trash-empty">Không có slide nào trong đây đâu, hãy ra ngoài thư viện để tìm cho mình slide phù hợp hơn nhé</div>`;
                     if (restoreAll) restoreAll.hidden = true;
                     if (emptyBtn) emptyBtn.hidden = true;
                     syncOwnerDimmedState();
@@ -1924,7 +1453,7 @@
                         .map((em) => `<button type="button" class="reaction-chip active" data-fb="${escapeHtml(item.id)}" data-emoji="${em}">${em} <span>${Number(reactions[em])}</span></button>`)
                         .join("");
                     const picks = PRIMARY_EMOJIS.map((em) => `<button type="button" class="emoji-pick-btn" data-fb="${escapeHtml(item.id)}" data-emoji="${em}">${em}</button>`).join("");
-                    const extras = EXTRA_EMOJIS.map((em) => `<button type="button" class="emoji-pick-btn extra-emoji" style="display:none;" data-fb="${escapeHtml(item.id)}" data-emoji="${em}">${em}</button>`).join("");
+                    const extras = EXTRA_EMOJIS.map((em) => `<button type="button" class="emoji-pick-btn extra-emoji" hidden data-fb="${escapeHtml(item.id)}" data-emoji="${em}">${em}</button>`).join("");
                     return `
                         <article class="feedback-item ${item.pinned ? "is-pinned" : ""}" style="--stagger:${i}">
                             <div class="feedback-meta">
@@ -1933,10 +1462,8 @@
                                     <span class="feedback-tag ${isSug ? "suggestion" : "comment"}">${isSug ? FEEDBACK_TYPE_ICONS.suggestion : FEEDBACK_TYPE_ICONS.comment}<span>${isSug ? "Gợi ý" : "Góp ý"}</span></span>
                                 </div>
                                 <div class="feedback-meta-right">
-                                    <button type="button" class="feedback-pin-btn ${item.pinned ? "active" : ""}" data-toggle-pin="${escapeHtml(item.id)}">
-                                        ${PIN_ICON}<span>${item.pinned ? "Bỏ ghim" : "Ghim"}</span>
-                                    </button>
-                                    <button type="button" class="btn btn-danger btn-sm" style="padding:3px 9px;" data-delete-fb="${escapeHtml(item.id)}">Xóa</button>
+                                    <button type="button" class="feedback-pin-btn ${item.pinned ? "active" : ""}" data-toggle-pin="${escapeHtml(item.id)}">${PIN_ICON}<span>${item.pinned ? "Bỏ ghim" : "Ghim"}</span></button>
+                                    <button type="button" class="btn btn-danger btn-sm" data-delete-fb="${escapeHtml(item.id)}">Xóa</button>
                                     <span>${escapeHtml(formatFullDateTime(item.createdAtTs || item.createdAt))}</span>
                                 </div>
                             </div>
@@ -1967,30 +1494,28 @@
                     if (img) img.src = makeSlideSvg(activeViewerDeck.title, "Chưa có slide nào", "#6c7570");
                     if (cnt) cnt.textContent = "0 / 0 slide";
                     if (strip) strip.innerHTML = "";
-                    if (manageList) manageList.innerHTML = `<div class="trash-empty" style="grid-column:1/-1;">Chưa có slide nào.</div>`;
+                    if (manageList) manageList.innerHTML = `<div class="trash-empty">Chưa có slide nào.</div>`;
                     syncOwnerDimmedState();
                     return;
                 }
                 activeSlideIndex = Math.max(0, Math.min(activeSlideIndex, slides.length - 1));
-                if (img) img.src = slides[activeSlideIndex];
+                const fallback = makeSlideSvg(activeViewerDeck.title, "Trang " + (activeSlideIndex + 1), "#1d5c4a");
+                const safeCurrent = sanitizeSlideSrc(slides[activeSlideIndex], fallback);
+                if (img) img.src = safeCurrent;
                 if (cnt) cnt.textContent = `${activeSlideIndex + 1} / ${slides.length} slide`;
                 if (strip) {
-                    strip.innerHTML = slides.map((s, idx) => `
-                        <button type="button" class="slide-thumb-btn ${idx === activeSlideIndex ? "active" : ""}" data-thumb-idx="${idx}">
-                            <img src="${s}" alt="Slide ${idx + 1}"><span>Trang ${idx + 1}</span>
-                        </button>
-                    `).join("");
+                    strip.innerHTML = slides.map((s, idx) => `<button type="button" class="slide-thumb-btn ${idx === activeSlideIndex ? "active" : ""}" data-thumb-idx="${idx}"><img src="${sanitizeSlideSrc(s, fallback)}" alt="Slide ${idx + 1}"><span>Trang ${idx + 1}</span></button>`).join("");
                 }
                 if (manageList) {
                     manageList.innerHTML = slides.map((s, idx) => `
                         <div class="slide-manage-card">
-                            <img src="${s}" alt="Slide ${idx + 1}" data-manage-select="${idx}" style="cursor:pointer;">
+                            <img src="${sanitizeSlideSrc(s, fallback)}" alt="Slide ${idx + 1}" data-manage-select="${idx}">
                             <div class="slide-manage-row">
                                 <span class="slide-manage-label">Trang ${idx + 1}</span>
                                 <div class="slide-manage-btns">
-                                    <button type="button" class="btn btn-sm" style="padding:3px 7px;" data-manage-move="up" data-idx="${idx}" ${idx === 0 ? "disabled" : ""}>↑</button>
-                                    <button type="button" class="btn btn-sm" style="padding:3px 7px;" data-manage-move="down" data-idx="${idx}" ${idx === slides.length - 1 ? "disabled" : ""}>↓</button>
-                                    <button type="button" class="btn btn-danger btn-sm" style="padding:3px 7px;" data-manage-delete="${idx}">×</button>
+                                    <button type="button" class="btn btn-sm" data-manage-move="up" data-idx="${idx}" ${idx === 0 ? "disabled" : ""}>↑</button>
+                                    <button type="button" class="btn btn-sm" data-manage-move="down" data-idx="${idx}" ${idx === slides.length - 1 ? "disabled" : ""}>↓</button>
+                                    <button type="button" class="btn btn-danger btn-sm" data-manage-delete="${idx}">×</button>
                                 </div>
                             </div>
                         </div>
@@ -2002,10 +1527,8 @@
             function openViewer(deck, idx) {
                 activeViewerDeck = deck;
                 activeSlideIndex = idx || 0;
-                const t = byId("viewerTitle");
-                const b = byId("viewerSourceBadge");
-                if (t) t.textContent = deck.title || "Trình xem slide";
-                if (b) b.textContent = deck.source || "Slide";
+                byId("viewerTitle").textContent = deck.title || "Trình xem slide";
+                byId("viewerSourceBadge").textContent = deck.source || "Slide";
                 showPage("viewer");
                 updateViewerSlide();
             }
@@ -2049,7 +1572,8 @@
 
             function exportDeckHtml(deck) {
                 if (!deck) return;
-                const slidesJson = JSON.stringify(deck.slides || []).replace(/</g, "\\u003c");
+                const safeSlides = (deck.slides || []).map((s) => sanitizeSlideSrc(s, "")).filter(Boolean);
+                const slidesJson = JSON.stringify(safeSlides).replace(/</g, "\\u003c");
                 const html = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${escapeHtml(deck.title)}</title><style>body{margin:0;padding:24px;background:#141715;color:#eef1ee;font-family:Inter,sans-serif;display:flex;flex-direction:column;align-items:center;gap:16px}img{max-width:960px;width:100%;aspect-ratio:16/9;object-fit:contain;background:#1c201d;border-radius:12px}.bar{display:flex;gap:12px;align-items:center}button{padding:10px 16px;border-radius:10px;border:1px solid #313833;background:#232824;color:#eef1ee;cursor:pointer}</style></head><body><h1>${escapeHtml(deck.title)}</h1><img id="img" alt="Slide"><div class="bar"><button id="prev">←</button><span id="cnt"></span><button id="next">→</button></div><script>const s=${slidesJson};let i=0;const img=document.getElementById("img"),cnt=document.getElementById("cnt");function r(){if(!s.length){cnt.textContent="0/0";return;}img.src=s[i];cnt.textContent=(i+1)+"/"+s.length;}document.getElementById("prev").onclick=()=>{if(s.length){i=(i-1+s.length)%s.length;r();}};document.getElementById("next").onclick=()=>{if(s.length){i=(i+1)%s.length;r();}};r();<\/script></body></html>`;
                 const blob = new Blob([html], { type: "text/html;charset=utf-8" });
                 const url = URL.createObjectURL(blob);
@@ -2072,19 +1596,19 @@
             function closeFilterPopovers(except) {
                 FILTER_CONFIG.forEach((c) => {
                     if (c.pop === except) return;
-                    const p = byId(c.pop); const b = byId(c.btn);
-                    if (p) p.classList.remove("open");
-                    if (b) b.setAttribute("aria-expanded", "false");
+                    byId(c.pop)?.classList.remove("open");
+                    byId(c.btn)?.setAttribute("aria-expanded", "false");
                 });
             }
 
             function syncFilterChips() {
                 let any = false;
                 FILTER_CONFIG.forEach((c) => {
-                    const sel = byId(c.id); const valEl = byId(c.val); const pop = byId(c.pop);
-                    const cur = (sel && sel.value) || "all";
+                    const cur = byId(c.id)?.value || "all";
                     if (cur !== "all") any = true;
                     const matched = c.opts.find((o) => o[0] === cur) || c.opts[0];
+                    const valEl = byId(c.val);
+                    const pop = byId(c.pop);
                     if (valEl) valEl.textContent = matched[1];
                     if (pop) {
                         pop.innerHTML = c.opts.map((o) => `<button type="button" class="filter-option ${o[0] === cur ? "selected" : ""}" data-sel="${c.id}" data-v="${escapeHtml(o[0])}"><span>${escapeHtml(o[1])}</span><span>${o[0] === cur ? "✓" : ""}</span></button>`).join("");
@@ -2095,8 +1619,7 @@
             }
 
             ["themeToggleLibraryBtn", "themeToggleViewerBtn", "themeToggleTrashBtn"].forEach((id) => {
-                const b = byId(id);
-                if (b) b.addEventListener("click", () => {
+                byId(id)?.addEventListener("click", () => {
                     const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
                     try { localStorage.setItem(STORAGE_THEME_KEY, next); } catch (_) {}
                     applyTheme(next);
@@ -2105,24 +1628,20 @@
 
             const bellBtn = byId("notifBellBtn");
             const notifPop = byId("notifPopover");
-            if (bellBtn && notifPop) {
-                bellBtn.addEventListener("click", (e) => {
-                    e.stopPropagation();
-                    closeFilterPopovers();
-                    ensureWelcomeNotification();
-                    const open = !notifPop.classList.contains("open");
-                    notifPop.classList.toggle("open", open);
-                    bellBtn.setAttribute("aria-expanded", open ? "true" : "false");
-                });
-            }
-            const markReadBtn = byId("markAllReadNotifBtn");
-            if (markReadBtn) markReadBtn.addEventListener("click", () => {
+            bellBtn?.addEventListener("click", (e) => {
+                e.stopPropagation();
+                closeFilterPopovers();
+                ensureWelcomeNotification();
+                const open = !notifPop.classList.contains("open");
+                notifPop.classList.toggle("open", open);
+                bellBtn.setAttribute("aria-expanded", open ? "true" : "false");
+            });
+            byId("markAllReadNotifBtn")?.addEventListener("click", () => {
                 notifications = notifications.map((n) => ({ ...n, read: true }));
                 writeJsonStorage(STORAGE_NOTIF_KEY, notifications);
                 renderNotifications();
             });
-            const clearNotifBtn = byId("clearNotifBtn");
-            if (clearNotifBtn) clearNotifBtn.addEventListener("click", () => {
+            byId("clearNotifBtn")?.addEventListener("click", () => {
                 notifications = [];
                 writeJsonStorage(STORAGE_NOTIF_KEY, notifications);
                 renderNotifications();
@@ -2132,7 +1651,30 @@
                 if (!e.target.closest(".filter-chip-wrap")) closeFilterPopovers();
                 if (!e.target.closest(".notif-wrap") && notifPop) {
                     notifPop.classList.remove("open");
-                    if (bellBtn) bellBtn.setAttribute("aria-expanded", "false");
+                    bellBtn?.setAttribute("aria-expanded", "false");
+                }
+            });
+
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") {
+                    ["addDeckModal", "ownerNoticeModal", "ownerLoginModal"].forEach(closeModal);
+                    const noLink = byId("noLinkOverlay");
+                    noLink?.classList.remove("open");
+                    noLink?.setAttribute("aria-hidden", "true");
+                    const lb = byId("lightbox");
+                    lb?.classList.remove("open");
+                    lb?.setAttribute("aria-hidden", "true");
+                    closeFilterPopovers();
+                    notifPop?.classList.remove("open");
+                    bellBtn?.setAttribute("aria-expanded", "false");
+                    return;
+                }
+                const tag = document.activeElement?.tagName;
+                if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+                if (byId("viewerPage")?.classList.contains("active") && activeViewerDeck?.slides?.length) {
+                    const n = activeViewerDeck.slides.length;
+                    if (e.key === "ArrowLeft") { activeSlideIndex = (activeSlideIndex - 1 + n) % n; updateViewerSlide(); }
+                    if (e.key === "ArrowRight") { activeSlideIndex = (activeSlideIndex + 1) % n; updateViewerSlide(); }
                 }
             });
 
@@ -2140,58 +1682,50 @@
                 tab.addEventListener("click", () => {
                     const target = tab.getAttribute("data-tab");
                     document.querySelectorAll(".nav-tab").forEach((t) => t.classList.toggle("active", t === tab));
-                    const lib = byId("libraryView");
-                    const fb = byId("feedbackView");
-                    if (lib) lib.hidden = target !== "library";
-                    if (fb) fb.hidden = target !== "feedback";
+                    byId("libraryView").hidden = target !== "library";
+                    byId("feedbackView").hidden = target !== "feedback";
                 });
             });
 
             FILTER_CONFIG.forEach((c) => {
-                const btn = byId(c.btn); const pop = byId(c.pop);
-                if (btn && pop) {
-                    btn.addEventListener("click", (e) => {
-                        e.stopPropagation();
-                        if (notifPop) notifPop.classList.remove("open");
-                        const open = !pop.classList.contains("open");
-                        closeFilterPopovers(c.pop);
-                        pop.classList.toggle("open", open);
-                        btn.setAttribute("aria-expanded", open ? "true" : "false");
-                    });
-                    pop.addEventListener("click", (e) => {
-                        const opt = e.target.closest("button[data-sel]");
-                        if (!opt) return;
-                        const sel = byId(opt.getAttribute("data-sel"));
-                        if (sel) sel.value = opt.getAttribute("data-v") || "all";
-                        currentPage = 1;
-                        syncFilterChips();
-                        renderDecks();
-                        closeFilterPopovers();
-                    });
-                }
+                const btn = byId(c.btn);
+                const pop = byId(c.pop);
+                btn?.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    notifPop?.classList.remove("open");
+                    const open = !pop.classList.contains("open");
+                    closeFilterPopovers(c.pop);
+                    pop.classList.toggle("open", open);
+                    btn.setAttribute("aria-expanded", open ? "true" : "false");
+                });
+                pop?.addEventListener("click", (e) => {
+                    const opt = e.target.closest("button[data-sel]");
+                    if (!opt) return;
+                    const sel = byId(opt.getAttribute("data-sel"));
+                    if (sel) sel.value = opt.getAttribute("data-v") || "all";
+                    currentPage = 1;
+                    syncFilterChips();
+                    renderDecks();
+                    closeFilterPopovers();
+                });
             });
 
-            const resetFiltersBtn = byId("resetFiltersBtn");
-            if (resetFiltersBtn) resetFiltersBtn.addEventListener("click", () => {
+            byId("resetFiltersBtn")?.addEventListener("click", () => {
                 FILTER_CONFIG.forEach((c) => { const s = byId(c.id); if (s) s.value = "all"; });
                 currentPage = 1;
                 syncFilterChips();
                 renderDecks();
             });
 
-            const searchInput = byId("searchInput");
-            if (searchInput) searchInput.addEventListener("input", () => { currentPage = 1; renderDecks(); });
-
-            const deckPagination = byId("deckPagination");
-            if (deckPagination) deckPagination.addEventListener("click", (e) => {
+            byId("searchInput")?.addEventListener("input", () => { currentPage = 1; renderDecks(); });
+            byId("deckPagination")?.addEventListener("click", (e) => {
                 const b = e.target.closest("button[data-page]");
                 if (!b || b.disabled) return;
                 currentPage = Number(b.getAttribute("data-page")) || 1;
                 renderDecks();
             });
 
-            const deckGrid = byId("deckGrid");
-            if (deckGrid) deckGrid.addEventListener("click", (e) => {
+            byId("deckGrid")?.addEventListener("click", (e) => {
                 const b = e.target.closest("button[data-action]");
                 if (!b) return;
                 const id = b.getAttribute("data-id");
@@ -2215,66 +1749,32 @@
                 }
             });
 
-            const ownerAddDeckBtn = byId("ownerAddDeckBtn");
-            if (ownerAddDeckBtn) ownerAddDeckBtn.addEventListener("click", openAddDeckModalForCreate);
+            byId("ownerAddDeckBtn")?.addEventListener("click", openAddDeckModalForCreate);
+            ["closeAddDeckBtn", "cancelAddDeckBtn"].forEach((id) => byId(id)?.addEventListener("click", () => closeModal("addDeckModal")));
+            byId("closeOwnerNoticeBtn")?.addEventListener("click", () => closeModal("ownerNoticeModal"));
+            byId("noticeLoginBtn")?.addEventListener("click", () => { closeModal("ownerNoticeModal"); openOwnerLoginModal(); });
+            byId("deckFilesInput")?.addEventListener("change", (e) => updateDeckFilesHint(e.target.files));
 
-            ["closeAddDeckBtn", "cancelAddDeckBtn"].forEach((id) => {
-                const b = byId(id);
-                if (b) b.addEventListener("click", () => closeModal("addDeckModal"));
-            });
-
-            const closeOwnerNoticeBtn = byId("closeOwnerNoticeBtn");
-            if (closeOwnerNoticeBtn) closeOwnerNoticeBtn.addEventListener("click", () => closeModal("ownerNoticeModal"));
-
-            const noticeLoginBtn = byId("noticeLoginBtn");
-            if (noticeLoginBtn) noticeLoginBtn.addEventListener("click", () => {
-                closeModal("ownerNoticeModal");
-                openOwnerLoginModal();
-            });
-
-            const deckFilesInput = byId("deckFilesInput");
-            if (deckFilesInput) {
-                deckFilesInput.addEventListener("change", (e) => {
-                    updateDeckFilesHint(e.target.files);
-                });
-            }
-
-            const addDeckForm = byId("addDeckForm");
-            if (addDeckForm) addDeckForm.addEventListener("submit", async (e) => {
+            byId("addDeckForm")?.addEventListener("submit", async (e) => {
                 e.preventDefault();
-                if (isSavingDeck) return;
-                if (!guardOwnerAction("lưu bài thuyết trình")) return;
+                if (isSavingDeck || !guardOwnerAction("lưu bài thuyết trình")) return;
 
-                const editIdEl = byId("editingDeckIdInput");
+                const editId = (byId("editingDeckIdInput")?.value || "").trim();
                 const titleInput = byId("deckTitleInput");
-                const sourceInput = byId("deckSourceInput");
-                const topicInput = byId("deckTopicInput");
-                const descInput = byId("deckDescInput");
+                const title = (titleInput?.value || "").trim();
+                if (!title) { setDeckFormError("Vui lòng nhập tên bài thuyết trình."); titleInput?.focus(); return; }
+
                 const linkInput = byId("deckLinkInput");
-                const filesInput = byId("deckFilesInput");
-                const submitBtn = byId("submitAddDeckBtn");
-
-                const editId = ((editIdEl && editIdEl.value) || "").trim();
-                const title = ((titleInput && titleInput.value) || "").trim();
-                if (!title) {
-                    setDeckFormError("Vui lòng nhập tên bài thuyết trình.");
-                    if (titleInput) titleInput.focus();
-                    return;
-                }
-
-                const rawLink = ((linkInput && linkInput.value) || "").trim();
+                const rawLink = (linkInput?.value || "").trim();
                 const downloadUrl = sanitizeExternalUrl(rawLink);
-                if (rawLink && !downloadUrl) {
-                    setDeckFormError("Liên kết ngoài phải bắt đầu bằng http:// hoặc https://.");
-                    if (linkInput) linkInput.focus();
-                    return;
-                }
+                if (rawLink && !downloadUrl) { setDeckFormError("Liên kết ngoài phải bắt đầu bằng http:// hoặc https://."); linkInput?.focus(); return; }
 
                 setDeckFormError("");
-                const source = (sourceInput && sourceInput.value) || "Khác";
-                const topic = (topicInput && topicInput.value) || "Khác";
-                const desc = ((descInput && descInput.value) || "").trim();
-                const files = filesInput && filesInput.files;
+                const source = byId("deckSourceInput")?.value || "Khác";
+                const topic = byId("deckTopicInput")?.value || "Khác";
+                const desc = (byId("deckDescInput")?.value || "").trim();
+                const files = byId("deckFilesInput")?.files;
+                const submitBtn = byId("submitAddDeckBtn");
 
                 isSavingDeck = true;
                 if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Đang lưu..."; }
@@ -2294,30 +1794,21 @@
                             decks[idx] = {
                                 ...decks[idx],
                                 title, source, topic, desc, downloadUrl,
-                                slides: newSlides.length
-                                    ? newSlides
-                                    : (existingSlides.length ? existingSlides : [makeSlideSvg(title, source, "#1d5c4a")])
+                                slides: newSlides.length ? newSlides : (existingSlides.length ? existingSlides : [makeSlideSvg(title, source, "#1d5c4a")])
                             };
                             savedDeck = decks[idx];
                         }
                         pushNotification("Đã cập nhật bài thuyết trình", "success", true);
                     } else {
-                        const slides = newSlides.length
-                            ? newSlides
-                            : [makeSlideSvg(title, source + " • " + topic, "#1d5c4a")];
-                        savedDeck = {
-                            id: "deck-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5),
-                            title, source, topic, desc, downloadUrl, slides
-                        };
+                        const slides = newSlides.length ? newSlides : [makeSlideSvg(title, source + " • " + topic, "#1d5c4a")];
+                        savedDeck = { id: "deck-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5), title, source, topic, desc, downloadUrl, slides };
                         decks.unshift(savedDeck);
                         currentPage = 1;
                         pushNotification("Đã thêm bài thuyết trình mới", "success", true);
                     }
 
                     writeJsonStorage(STORAGE_DECKS_KEY, decks);
-                    if (savedDeck && typeof window.saveDeckApi === "function") {
-                        window.saveDeckApi(savedDeck).catch((err) => console.warn("Save deck API failed:", err.message));
-                    }
+                    syncDeckToApi(savedDeck);
                     closeModal("addDeckModal");
                     renderDecks();
                 } catch (err) {
@@ -2329,31 +1820,28 @@
                 }
             });
 
-            const openTrashBtn = byId("openTrashBtn");
-            if (openTrashBtn) openTrashBtn.addEventListener("click", openTrashPage);
-            const backFromTrashBtn = byId("backFromTrashBtn");
-            if (backFromTrashBtn) backFromTrashBtn.addEventListener("click", () => { showPage("library"); try { history.replaceState(null, "", "#"); } catch (_) {} });
+            byId("openTrashBtn")?.addEventListener("click", openTrashPage);
+            byId("backFromTrashBtn")?.addEventListener("click", () => { showPage("library"); try { history.replaceState(null, "", "#"); } catch (_) {} });
 
-            const restoreAllTrashBtn = byId("restoreAllTrashBtn");
-            if (restoreAllTrashBtn) restoreAllTrashBtn.addEventListener("click", () => {
+            byId("restoreAllTrashBtn")?.addEventListener("click", () => {
                 if (!guardOwnerAction("khôi phục thùng rác")) return;
-                decks = trashDecks.concat(decks);
+                const restored = trashDecks.slice();
+                decks = restored.concat(decks);
                 trashDecks = [];
                 writeJsonStorage(STORAGE_DECKS_KEY, decks);
                 writeJsonStorage(STORAGE_TRASH_KEY, trashDecks);
+                restored.forEach(syncDeckToApi);
                 renderDecks(); renderTrash();
                 pushNotification("Đã khôi phục tất cả từ Thùng rác", "success", true);
             });
-            const emptyTrashBtn = byId("emptyTrashBtn");
-            if (emptyTrashBtn) emptyTrashBtn.addEventListener("click", () => {
+            byId("emptyTrashBtn")?.addEventListener("click", () => {
                 if (!guardOwnerAction("dọn sạch thùng rác")) return;
                 trashDecks = [];
                 writeJsonStorage(STORAGE_TRASH_KEY, trashDecks);
                 renderTrash();
                 pushNotification("Đã dọn sạch Thùng rác", "info", true);
             });
-            const trashList = byId("trashList");
-            if (trashList) trashList.addEventListener("click", (e) => {
+            byId("trashList")?.addEventListener("click", (e) => {
                 const b = e.target.closest("button[data-action]");
                 if (!b || !guardOwnerAction("thao tác Thùng rác")) return;
                 const id = b.getAttribute("data-id");
@@ -2364,6 +1852,7 @@
                     decks.unshift(target);
                     writeJsonStorage(STORAGE_DECKS_KEY, decks);
                     writeJsonStorage(STORAGE_TRASH_KEY, trashDecks);
+                    syncDeckToApi(target);
                     renderDecks(); renderTrash();
                     pushNotification("Đã khôi phục bài thuyết trình", "success", true);
                 } else {
@@ -2374,8 +1863,7 @@
                 }
             });
 
-            const ownerAuthBtn = byId("ownerAuthBtn");
-            if (ownerAuthBtn) ownerAuthBtn.addEventListener("click", () => {
+            byId("ownerAuthBtn")?.addEventListener("click", () => {
                 if (isOwnerVerified()) {
                     ownerSession = null;
                     writeJsonStorage(STORAGE_OWNER_SESSION_KEY, null);
@@ -2386,18 +1874,16 @@
                     openOwnerLoginModal();
                 }
             });
-            ["closeOwnerLoginBtn", "cancelOwnerLoginBtn"].forEach((id) => {
-                const b = byId(id);
-                if (b) b.addEventListener("click", () => closeModal("ownerLoginModal"));
-            });
+            ["closeOwnerLoginBtn", "cancelOwnerLoginBtn"].forEach((id) => byId(id)?.addEventListener("click", () => closeModal("ownerLoginModal")));
 
-            const sendOtpBtn = byId("sendOtpBtn");
-            if (sendOtpBtn) sendOtpBtn.addEventListener("click", async () => {
+            byId("sendOtpBtn")?.addEventListener("click", async () => {
+                const sendBtn = byId("sendOtpBtn");
                 if (isOtpSending || otpCooldownLeft > 0) return;
                 const errEl = byId("ownerLoginError");
-                const apiVal = saveApiBaseUrl(byId("ownerApiBaseInput").value || "");
-                const email = (byId("ownerGmailInput").value || "").trim().toLowerCase();
-                if (byId("ownerApiBaseInput").value.trim() && !apiVal) {
+                const apiInput = byId("ownerApiBaseInput");
+                const apiVal = saveApiBaseUrl(apiInput?.value || "");
+                const email = (byId("ownerGmailInput")?.value || "").trim().toLowerCase();
+                if (apiInput?.value.trim() && !apiVal) {
                     errEl.textContent = "API Base URL phải bắt đầu bằng http:// hoặc https://.";
                     errEl.style.display = "block";
                     return;
@@ -2409,12 +1895,12 @@
                 }
                 errEl.style.display = "none";
                 isOtpSending = true;
-                sendOtpBtn.disabled = true;
-                sendOtpBtn.textContent = "Đang gửi...";
+                sendBtn.disabled = true;
+                sendBtn.textContent = "Đang gửi...";
                 try {
                     const res = await requestOtpFromBackend(email);
                     otpTargetEmail = email;
-                    otpExpiresAt = Date.now() + Math.max(30, Number(res && res.expiresInSec) || 180) * 1000;
+                    otpExpiresAt = Date.now() + Math.max(30, Number(res?.expiresInSec) || 180) * 1000;
                     otpCooldownLeft = OTP_RESEND_COOLDOWN_SEC;
                     const box = byId("otpStatusBox");
                     const txt = byId("otpStatusText");
@@ -2424,58 +1910,45 @@
                         otpCooldownLeft -= 1;
                         if (otpCooldownLeft <= 0) {
                             clearInterval(otpTimerId);
-                            sendOtpBtn.disabled = false;
-                            sendOtpBtn.textContent = "Gửi lại OTP";
+                            sendBtn.disabled = false;
+                            sendBtn.textContent = "Gửi lại OTP";
                         } else {
-                            sendOtpBtn.textContent = `Gửi lại (${otpCooldownLeft}s)`;
+                            sendBtn.textContent = `Gửi lại (${otpCooldownLeft}s)`;
                         }
                     }, 1000);
                     pushNotification("Đã yêu cầu gửi OTP tới " + email, "info", true);
                 } catch (err) {
-                    errEl.textContent = (err && err.message) || "Không gửi được OTP.";
+                    errEl.textContent = err?.message || "Không gửi được OTP.";
                     errEl.style.display = "block";
-                    sendOtpBtn.disabled = false;
-                    sendOtpBtn.textContent = "Gửi OTP";
+                    sendBtn.disabled = false;
+                    sendBtn.textContent = "Gửi OTP";
                     pushNotification("Gửi OTP thất bại", "error", true);
                 } finally {
                     isOtpSending = false;
                 }
             });
 
-            const ownerLoginForm = byId("ownerLoginForm");
-            if (ownerLoginForm) ownerLoginForm.addEventListener("submit", async (e) => {
+            byId("ownerLoginForm")?.addEventListener("submit", async (e) => {
                 e.preventDefault();
                 const errEl = byId("ownerLoginError");
-                const email = (byId("ownerGmailInput").value || "").trim().toLowerCase();
-                const otp = (byId("ownerOtpInput").value || "").trim();
-                if (!otpTargetEmail || otpTargetEmail !== email) {
-                    errEl.textContent = "Hãy bấm Gửi OTP trước khi xác nhận.";
-                    errEl.style.display = "block";
-                    return;
-                }
-                if (otpExpiresAt && Date.now() > otpExpiresAt) {
-                    errEl.textContent = "Mã OTP đã hết hạn.";
-                    errEl.style.display = "block";
-                    return;
-                }
-                if (!/^\d{6}$/.test(otp)) {
-                    errEl.textContent = "Mã OTP phải gồm 6 chữ số.";
-                    errEl.style.display = "block";
-                    return;
-                }
+                const email = (byId("ownerGmailInput")?.value || "").trim().toLowerCase();
+                const otp = (byId("ownerOtpInput")?.value || "").trim();
+                if (!otpTargetEmail || otpTargetEmail !== email) { errEl.textContent = "Hãy bấm Gửi OTP trước khi xác nhận."; errEl.style.display = "block"; return; }
+                if (otpExpiresAt && Date.now() > otpExpiresAt) { errEl.textContent = "Mã OTP đã hết hạn."; errEl.style.display = "block"; return; }
+                if (!/^\d{6}$/.test(otp)) { errEl.textContent = "Mã OTP phải gồm 6 chữ số."; errEl.style.display = "block"; return; }
                 const sub = byId("submitOtpLoginBtn");
                 sub.disabled = true;
                 sub.textContent = "Đang xác minh...";
                 try {
                     const verified = await verifyOtpWithBackend(email, otp);
-                    ownerSession = { verified: true, email, token: (verified && verified.token) || "", verifiedAt: Date.now() };
+                    ownerSession = { verified: true, email, token: verified?.token || "", verifiedAt: Date.now() };
                     writeJsonStorage(STORAGE_OWNER_SESSION_KEY, ownerSession);
                     closeModal("ownerLoginModal");
                     applyOwnerPermissionsUI();
                     renderDecks(); renderTrash(); renderFeedback(); updateViewerSlide();
                     pushNotification("Đã đăng nhập Chủ web (" + email + ")", "success", true);
                 } catch (err) {
-                    errEl.textContent = (err && err.message) || "Xác minh OTP thất bại.";
+                    errEl.textContent = err?.message || "Xác minh OTP thất bại.";
                     errEl.style.display = "block";
                     pushNotification("Xác minh OTP thất bại", "error", true);
                 } finally {
@@ -2484,36 +1957,26 @@
                 }
             });
 
-            const backToLibraryBtn = byId("backToLibraryBtn");
-            if (backToLibraryBtn) backToLibraryBtn.addEventListener("click", () => { activeViewerDeck = null; showPage("library"); });
-            const prevSlideBtn = byId("prevSlideBtn");
-            if (prevSlideBtn) prevSlideBtn.addEventListener("click", () => {
-                if (!activeViewerDeck || !activeViewerDeck.slides.length) return;
+            byId("backToLibraryBtn")?.addEventListener("click", () => { activeViewerDeck = null; showPage("library"); });
+            byId("prevSlideBtn")?.addEventListener("click", () => {
+                if (!activeViewerDeck?.slides?.length) return;
                 activeSlideIndex = (activeSlideIndex - 1 + activeViewerDeck.slides.length) % activeViewerDeck.slides.length;
                 updateViewerSlide();
             });
-            const nextSlideBtn = byId("nextSlideBtn");
-            if (nextSlideBtn) nextSlideBtn.addEventListener("click", () => {
-                if (!activeViewerDeck || !activeViewerDeck.slides.length) return;
+            byId("nextSlideBtn")?.addEventListener("click", () => {
+                if (!activeViewerDeck?.slides?.length) return;
                 activeSlideIndex = (activeSlideIndex + 1) % activeViewerDeck.slides.length;
                 updateViewerSlide();
             });
-            const slideStrip = byId("slideStrip");
-            if (slideStrip) slideStrip.addEventListener("click", (e) => {
+            byId("slideStrip")?.addEventListener("click", (e) => {
                 const btn = e.target.closest("[data-thumb-idx]");
                 if (!btn) return;
                 activeSlideIndex = Number(btn.getAttribute("data-thumb-idx")) || 0;
                 updateViewerSlide();
             });
-            const exportDeckHtmlBtn = byId("exportDeckHtmlBtn");
-            if (exportDeckHtmlBtn) exportDeckHtmlBtn.addEventListener("click", () => exportDeckHtml(activeViewerDeck));
-            const fullscreenSlideBtn = byId("fullscreenSlideBtn");
-            if (fullscreenSlideBtn) fullscreenSlideBtn.addEventListener("click", () => {
-                const stage = byId("viewerStage");
-                if (stage && stage.requestFullscreen) stage.requestFullscreen().catch(() => {});
-            });
-            const viewerDownloadLinkBtn = byId("viewerDownloadLinkBtn");
-            if (viewerDownloadLinkBtn) viewerDownloadLinkBtn.addEventListener("click", () => {
+            byId("exportDeckHtmlBtn")?.addEventListener("click", () => exportDeckHtml(activeViewerDeck));
+            byId("fullscreenSlideBtn")?.addEventListener("click", () => byId("viewerStage")?.requestFullscreen?.().catch(() => {}));
+            byId("viewerDownloadLinkBtn")?.addEventListener("click", () => {
                 const url = activeViewerDeck ? sanitizeExternalUrl(activeViewerDeck.downloadUrl) : "";
                 if (!url) {
                     const ov = byId("noLinkOverlay");
@@ -2522,83 +1985,73 @@
                 }
                 window.open(url, "_blank", "noopener,noreferrer");
             });
-            const closeNoLinkBtn = byId("closeNoLinkBtn");
-            if (closeNoLinkBtn) closeNoLinkBtn.addEventListener("click", () => {
+            byId("closeNoLinkBtn")?.addEventListener("click", () => {
                 const ov = byId("noLinkOverlay");
-                if (ov) { ov.classList.remove("open"); ov.setAttribute("aria-hidden", "true"); }
+                ov?.classList.remove("open");
+                ov?.setAttribute("aria-hidden", "true");
             });
 
             const openLb = () => {
-                const src = byId("viewerImg") && byId("viewerImg").src;
+                const src = byId("viewerImg")?.src;
                 if (!src) return;
+                const lb = byId("lightbox");
                 byId("lightboxImg").src = src;
-                byId("lightbox").classList.add("open");
+                lb?.classList.add("open");
+                lb?.setAttribute("aria-hidden", "false");
             };
-            const viewerStage = byId("viewerStage");
-            if (viewerStage) viewerStage.addEventListener("click", openLb);
-            const zoomSlideBtn = byId("zoomSlideBtn");
-            if (zoomSlideBtn) zoomSlideBtn.addEventListener("click", openLb);
-            const lightbox = byId("lightbox");
-            if (lightbox) lightbox.addEventListener("click", () => lightbox.classList.remove("open"));
+            const closeLb = () => {
+                const lb = byId("lightbox");
+                lb?.classList.remove("open");
+                lb?.setAttribute("aria-hidden", "true");
+            };
+            byId("viewerStage")?.addEventListener("click", openLb);
+            byId("zoomSlideBtn")?.addEventListener("click", openLb);
+            byId("closeLightboxBtn")?.addEventListener("click", closeLb);
+            byId("lightbox")?.addEventListener("click", (e) => { if (e.target === e.currentTarget) closeLb(); });
 
             const slideFileInput = byId("slideFileInput");
-            const addSlideFilesBtn = byId("addSlideFilesBtn");
-            if (addSlideFilesBtn && slideFileInput) addSlideFilesBtn.addEventListener("click", () => {
+            byId("addSlideFilesBtn")?.addEventListener("click", () => {
                 if (!guardOwnerAction("thêm ảnh / PDF")) return;
                 slideFileInput.value = "";
                 slideFileInput.click();
             });
-            if (slideFileInput) slideFileInput.addEventListener("change", async (e) => {
+            async function appendSlidesToActiveDeck(fileList) {
                 if (!guardOwnerAction("thêm ảnh / PDF") || !activeViewerDeck) return;
-                const added = await readFilesAsSlides(e.target.files);
+                const added = await readFilesAsSlides(fileList);
                 if (!added.length) return pushNotification("Không đọc được tệp ảnh/PDF", "warning", true);
                 activeViewerDeck.slides = (activeViewerDeck.slides || []).concat(added);
                 activeSlideIndex = activeViewerDeck.slides.length - added.length;
                 const idx = decks.findIndex((d) => d.id === activeViewerDeck.id);
                 if (idx !== -1) decks[idx] = activeViewerDeck;
                 writeJsonStorage(STORAGE_DECKS_KEY, decks);
+                syncDeckToApi(activeViewerDeck);
                 renderDecks(); updateViewerSlide();
                 pushNotification(`Đã thêm ${added.length} slide`, "success", true);
-            });
+            }
+            slideFileInput?.addEventListener("change", (e) => appendSlidesToActiveDeck(e.target.files));
 
             const slideDropzone = byId("slideDropzone");
-            if (slideDropzone && slideFileInput) {
-                slideDropzone.addEventListener("click", () => {
-                    if (!guardOwnerAction("thêm ảnh / PDF")) return;
-                    slideFileInput.value = "";
-                    slideFileInput.click();
-                });
-                slideDropzone.addEventListener("dragover", (e) => { e.preventDefault(); slideDropzone.classList.add("dragover"); });
-                slideDropzone.addEventListener("dragleave", () => slideDropzone.classList.remove("dragover"));
-                slideDropzone.addEventListener("drop", async (e) => {
-                    e.preventDefault();
-                    slideDropzone.classList.remove("dragover");
-                    if (!guardOwnerAction("thêm ảnh / PDF") || !activeViewerDeck) return;
-                    const added = await readFilesAsSlides(e.dataTransfer && e.dataTransfer.files);
-                    if (!added.length) return pushNotification("Không đọc được tệp ảnh/PDF", "warning", true);
-                    activeViewerDeck.slides = (activeViewerDeck.slides || []).concat(added);
-                    activeSlideIndex = activeViewerDeck.slides.length - added.length;
-                    const idx = decks.findIndex((d) => d.id === activeViewerDeck.id);
-                    if (idx !== -1) decks[idx] = activeViewerDeck;
-                    writeJsonStorage(STORAGE_DECKS_KEY, decks);
-                    renderDecks(); updateViewerSlide();
-                    pushNotification(`Đã thêm ${added.length} slide`, "success", true);
-                });
-            }
+            slideDropzone?.addEventListener("click", () => {
+                if (!guardOwnerAction("thêm ảnh / PDF")) return;
+                slideFileInput.value = "";
+                slideFileInput.click();
+            });
+            slideDropzone?.addEventListener("dragover", (e) => { e.preventDefault(); slideDropzone.classList.add("dragover"); });
+            slideDropzone?.addEventListener("dragleave", () => slideDropzone.classList.remove("dragover"));
+            slideDropzone?.addEventListener("drop", (e) => { e.preventDefault(); slideDropzone.classList.remove("dragover"); appendSlidesToActiveDeck(e.dataTransfer?.files); });
 
-            const addBlankSlideBtn = byId("addBlankSlideBtn");
-            if (addBlankSlideBtn) addBlankSlideBtn.addEventListener("click", () => {
+            byId("addBlankSlideBtn")?.addEventListener("click", () => {
                 if (!guardOwnerAction("thêm trang trống") || !activeViewerDeck) return;
                 activeViewerDeck.slides = activeViewerDeck.slides || [];
                 activeViewerDeck.slides.push(makeSlideSvg(activeViewerDeck.title, "Trang " + (activeViewerDeck.slides.length + 1), "#1d5c4a"));
                 activeSlideIndex = activeViewerDeck.slides.length - 1;
                 writeJsonStorage(STORAGE_DECKS_KEY, decks);
+                syncDeckToApi(activeViewerDeck);
                 renderDecks(); updateViewerSlide();
                 pushNotification("Đã thêm trang trống", "success", true);
             });
 
-            const slideManageList = byId("slideManageList");
-            if (slideManageList) slideManageList.addEventListener("click", (e) => {
+            byId("slideManageList")?.addEventListener("click", (e) => {
                 if (!guardOwnerAction("chỉnh sửa slide") || !activeViewerDeck) return;
                 const slides = activeViewerDeck.slides || [];
                 const sel = e.target.closest("[data-manage-select]");
@@ -2611,6 +2064,7 @@
                     [slides[i], slides[j]] = [slides[j], slides[i]];
                     activeSlideIndex = j;
                     writeJsonStorage(STORAGE_DECKS_KEY, decks);
+                    syncDeckToApi(activeViewerDeck);
                     return updateViewerSlide();
                 }
                 const del = e.target.closest("[data-manage-delete]");
@@ -2620,13 +2074,14 @@
                     slides.splice(i, 1);
                     activeSlideIndex = Math.max(0, Math.min(activeSlideIndex, slides.length - 1));
                     writeJsonStorage(STORAGE_DECKS_KEY, decks);
+                    syncDeckToApi(activeViewerDeck);
                     renderDecks(); updateViewerSlide();
                     pushNotification("Đã xóa slide", "info", true);
                 }
             });
 
             const fbPicker = byId("fbTypePicker");
-            if (fbPicker) fbPicker.addEventListener("click", (e) => {
+            fbPicker?.addEventListener("click", (e) => {
                 const btn = e.target.closest(".feedback-type-btn[data-type]");
                 if (!btn) return;
                 const val = btn.getAttribute("data-type") === "comment" ? "comment" : "suggestion";
@@ -2640,14 +2095,13 @@
 
             const fbForm = byId("feedbackForm");
             const fbTimestampPreview = byId("fbTimestampPreview");
-            function updateFeedbackTimestampPreview() {
-                if (!fbTimestampPreview) return;
-                fbTimestampPreview.textContent = "Thời gian gửi: " + formatFullDateTime(new Date());
-            }
+            const updateFeedbackTimestampPreview = () => {
+                if (fbTimestampPreview) fbTimestampPreview.textContent = "Thời gian gửi: " + formatFullDateTime(new Date());
+            };
             updateFeedbackTimestampPreview();
             setInterval(updateFeedbackTimestampPreview, 30000);
 
-            if (fbForm) fbForm.addEventListener("submit", (e) => {
+            fbForm?.addEventListener("submit", (e) => {
                 e.preventDefault();
                 const text = (byId("fbText").value || "").trim();
                 if (!text) return;
@@ -2655,14 +2109,7 @@
                 const type = byId("fbType").value || "suggestion";
                 const now = new Date();
                 const formattedNow = formatFullDateTime(now);
-                const newFb = {
-                    id: "fb-" + Date.now(),
-                    author, type, text,
-                    createdAt: formattedNow,
-                    createdAtTs: now.toISOString(),
-                    pinned: false,
-                    reactions: { "👍": 1 }
-                };
+                const newFb = { id: "fb-" + Date.now(), author, type, text, createdAt: formattedNow, createdAtTs: now.toISOString(), pinned: false, reactions: { "👍": 1 } };
                 feedbackItems.unshift(newFb);
                 writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
                 if (typeof window.createFeedbackApi === "function") {
@@ -2674,8 +2121,7 @@
                 pushNotification(`Đã gửi góp ý lúc ${formattedNow}`, "success", true);
             });
 
-            const fbList = byId("feedbackList");
-            if (fbList) fbList.addEventListener("click", (e) => {
+            byId("feedbackList")?.addEventListener("click", (e) => {
                 const pin = e.target.closest("[data-toggle-pin]");
                 if (pin) {
                     if (!guardOwnerAction("ghim góp ý")) return;
@@ -2708,26 +2154,20 @@
                     return;
                 }
                 const tog = e.target.closest("[data-toggle-popover]");
-                if (tog) {
-                    const pop = byId("popover-" + tog.getAttribute("data-toggle-popover"));
-                    if (pop) pop.classList.toggle("open");
-                    return;
-                }
+                if (tog) { byId("popover-" + tog.getAttribute("data-toggle-popover"))?.classList.toggle("open"); return; }
                 const exp = e.target.closest("[data-expand-popover]");
                 if (exp) {
                     const pop = exp.closest(".reaction-popover");
                     if (!pop) return;
                     const expanded = exp.textContent === "Thu gọn";
-                    pop.querySelectorAll(".extra-emoji").forEach((el) => { el.style.display = expanded ? "none" : "inline-flex"; });
+                    pop.querySelectorAll(".extra-emoji").forEach((el) => { el.hidden = expanded; });
                     exp.textContent = expanded ? "+6" : "Thu gọn";
                 }
             });
 
-            window.addEventListener("error", (ev) => {
-                if (ev && !isNetworkOrCorsError(ev.message)) showRuntimeError(ev.message);
-            });
+            window.addEventListener("error", (ev) => { if (ev && !isNetworkOrCorsError(ev.message)) showRuntimeError(ev.message); });
             window.addEventListener("unhandledrejection", (ev) => {
-                const msg = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : "";
+                const msg = ev?.reason ? (ev.reason.message || String(ev.reason)) : "";
                 if (msg && !isNetworkOrCorsError(msg)) showRuntimeError(msg);
             });
 
@@ -2742,18 +2182,14 @@
             Promise.all([idbGet(STORAGE_DECKS_KEY), idbGet(STORAGE_TRASH_KEY), idbGet(STORAGE_FB_KEY), idbGet(STORAGE_NOTIF_KEY), idbGet(STORAGE_OWNER_SESSION_KEY)])
                 .then(([d, t, f, n, s]) => {
                     let changed = false;
-                    if (Array.isArray(d)) { decks = d; changed = true; }
-                    if (Array.isArray(t)) { trashDecks = t; changed = true; }
-                    if (Array.isArray(f)) { feedbackItems = f; changed = true; }
-                    if (Array.isArray(n)) { notifications = n.slice(0, MAX_NOTIFICATIONS); changed = true; }
+                    if (Array.isArray(d) && (d.length || !decks.length)) { decks = d; changed = true; }
+                    if (Array.isArray(t) && (t.length || !trashDecks.length)) { trashDecks = t; changed = true; }
+                    if (Array.isArray(f) && (f.length || !feedbackItems.length)) { feedbackItems = f; changed = true; }
+                    if (Array.isArray(n) && (n.length || !notifications.length)) { notifications = n.slice(0, MAX_NOTIFICATIONS); changed = true; }
                     if (isValidOwnerSession(s)) { ownerSession = s; changed = true; }
                     if (changed) {
                         applyOwnerPermissionsUI();
-                        renderNotifications();
-                        renderDecks();
-                        renderTrash();
-                        renderFeedback();
-                        updateViewerSlide();
+                        renderNotifications(); renderDecks(); renderTrash(); renderFeedback(); updateViewerSlide();
                     }
                     if (canAutoSyncApi()) {
                         Promise.all([
@@ -2769,8 +2205,12 @@
     </script>
     <script>
         (() => {
-            const API_BASE = "";
             const SESSION_KEY = "slide_free_owner_session_v2";
+            const API_BASE_KEY = "slide_free_api_base_url_v1";
+
+            const getApiBase = () => {
+                try { return (localStorage.getItem(API_BASE_KEY) || "").trim().replace(/\/+$/, ""); } catch (_) { return ""; }
+            };
 
             function getOwnerToken() {
                 try {
@@ -2780,9 +2220,7 @@
                         if (parsed && parsed.verified && parsed.token) return parsed.token;
                     }
                 } catch (_) {}
-
-                const keys = ["auth_token", "slide_free_auth_token", "owner_token", "token", "otp_token"];
-                for (const k of keys) {
+                for (const k of ["auth_token", "slide_free_auth_token", "owner_token", "token", "otp_token"]) {
                     const v = localStorage.getItem(k) || sessionStorage.getItem(k);
                     if (v) return v;
                 }
@@ -2791,64 +2229,45 @@
 
             function authHeaders(extra = {}) {
                 const token = getOwnerToken();
-                return {
-                    "Content-Type": "application/json",
-                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-                    ...extra
-                };
+                return { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...extra };
             }
 
             window.fetchDecksApi = async function fetchDecksApi() {
-                const res = await fetch(`${API_BASE}/api/decks`);
+                const res = await fetch(`${getApiBase()}/api/decks`);
                 const data = await res.json();
                 if (!res.ok || data.ok === false) throw new Error(data.error || "GET /api/decks failed");
                 return Array.isArray(data.decks) ? data.decks : [];
             };
 
             window.saveDeckApi = async function saveDeckApi(deck) {
-                const res = await fetch(`${API_BASE}/api/decks`, {
-                    method: "POST",
-                    headers: authHeaders(),
-                    body: JSON.stringify(deck)
-                });
+                const res = await fetch(`${getApiBase()}/api/decks`, { method: "POST", headers: authHeaders(), body: JSON.stringify(deck) });
                 const data = await res.json();
                 if (!res.ok || data.ok === false) throw new Error(data.error || "POST /api/decks failed");
                 return data.deck;
             };
 
             window.deleteDeckApi = async function deleteDeckApi(id) {
-                const res = await fetch(`${API_BASE}/api/decks/${encodeURIComponent(id)}`, {
-                    method: "DELETE",
-                    headers: authHeaders()
-                });
+                const res = await fetch(`${getApiBase()}/api/decks/${encodeURIComponent(id)}`, { method: "DELETE", headers: authHeaders() });
                 const data = await res.json();
                 if (!res.ok || data.ok === false) throw new Error(data.error || "DELETE /api/decks failed");
             };
 
             window.fetchFeedbacksApi = async function fetchFeedbacksApi() {
-                const res = await fetch(`${API_BASE}/api/feedbacks`);
+                const res = await fetch(`${getApiBase()}/api/feedbacks`);
                 const data = await res.json();
                 if (!res.ok || data.ok === false) throw new Error(data.error || "GET /api/feedbacks failed");
                 return Array.isArray(data.feedbacks) ? data.feedbacks : [];
             };
 
             window.createFeedbackApi = async function createFeedbackApi(payload) {
-                const res = await fetch(`${API_BASE}/api/feedbacks`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(payload)
-                });
+                const res = await fetch(`${getApiBase()}/api/feedbacks`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
                 const data = await res.json();
                 if (!res.ok || data.ok === false) throw new Error(data.error || "POST /api/feedbacks failed");
                 return data.feedback;
             };
 
             window.uploadSlideApi = async function uploadSlideApi({ fileName, base64Data, contentType }) {
-                const res = await fetch(`${API_BASE}/api/upload-slide`, {
-                    method: "POST",
-                    headers: authHeaders(),
-                    body: JSON.stringify({ fileName, base64Data, contentType })
-                });
+                const res = await fetch(`${getApiBase()}/api/upload-slide`, { method: "POST", headers: authHeaders(), body: JSON.stringify({ fileName, base64Data, contentType }) });
                 const data = await res.json();
                 if (!res.ok || data.ok === false) throw new Error(data.error || "POST /api/upload-slide failed");
                 return data.url;
