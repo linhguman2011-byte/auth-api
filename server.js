@@ -26,6 +26,9 @@ const OTP_TTL_MS = (Number(process.env.OTP_TTL_SECONDS) || 300) * 1000;
 const OTP_MAX_ATTEMPTS = Number(process.env.OTP_MAX_ATTEMPTS) || 5;
 const OTP_COOLDOWN_MS = (Number(process.env.OTP_COOLDOWN_SECONDS) || 60) * 1000;
 
+const RESEND_API_KEY = (process.env.RESEND_API_KEY || '').trim();
+const MAIL_FROM = (process.env.MAIL_FROM || 'onboarding@resend.dev').trim();
+
 const selfOrigin = `http://localhost:${PORT}`;
 const allowedOrigins = (process.env.FRONTEND_ORIGIN || 'http://localhost:5173')
   .split(',')
@@ -40,6 +43,7 @@ app.use(
       }
       return cb(new Error('Origin not allowed by CORS'));
     },
+    credentials: true,
   })
 );
 app.use(express.json());
@@ -53,6 +57,7 @@ function normalizeEmail(value) {
 }
 
 function isAllowedEmail(email) {
+  if (ALLOWED_EMAILS.length === 0) return true;
   return ALLOWED_EMAILS.includes(email);
 }
 
@@ -70,69 +75,95 @@ function signToken(payload) {
 }
 
 function verifyToken(token) {
-  if (!token || typeof token !== 'string' || !token.includes('.')) return null;
+  if (!token || !token.includes('.')) return null;
   const [data, sig] = token.split('.');
   const expected = crypto
     .createHmac('sha256', AUTH_SECRET)
     .update(data)
     .digest('base64url');
-
-  const sigBuf = Buffer.from(sig);
-  const expBuf = Buffer.from(expected);
-  if (sigBuf.length !== expBuf.length) return null;
-  if (!crypto.timingSafeEqual(sigBuf, expBuf)) return null;
-
+  if (sig.length !== expected.length) return null;
+  if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
   try {
-    const payload = JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
-    if (!payload.exp || Date.now() > payload.exp) return null;
-    return payload;
+    return JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
   } catch {
     return null;
   }
 }
 
 function requireAuth(req, res, next) {
-  const authHeader = req.headers.authorization || '';
-  if (!authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
-  const token = authHeader.slice(7).trim();
+  const authHeader = String(req.headers.authorization || '');
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
   const payload = verifyToken(token);
-  const session = sessions.get(token);
+  const session = token ? sessions.get(token) : null;
 
   if (!payload || !session || session.expiresAt < Date.now()) {
-    return res.status(401).json({ error: 'Unauthorized' });
+    return res.status(401).json({ ok: false, error: 'Unauthorized' });
   }
 
   req.user = payload;
-  next();
+  req.token = token;
+  return next();
 }
 
-app.get('/login.html', (req, res) => {
-  res.sendFile(path.join(__dirname, 'login.html'));
-});
-
-app.post('/api/auth/send-otp', (req, res) => {
-  const email = normalizeEmail(req.body?.email);
-  if (!isAllowedEmail(email)) {
-    return res.status(403).json({ error: 'Email is not allowed' });
+async function sendOtpEmail(email, otp) {
+  if (!RESEND_API_KEY) {
+    if (NODE_ENV === 'production') {
+      throw new Error('Missing RESEND_API_KEY in production');
+    }
+    return;
   }
 
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: MAIL_FROM,
+      to: [email],
+      subject: 'Mã OTP đăng nhập',
+      text: `Mã OTP của bạn là: ${otp} (hiệu lực ${Math.round(OTP_TTL_MS / 60000)} phút).`,
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Resend API error ${res.status}: ${errText}`);
+  }
+}
+
+app.post('/api/auth/send-otp', async (req, res) => {
+  const email = normalizeEmail(req.body?.email);
+  if (!email) {
+    return res.status(400).json({ ok: false, error: 'Email is required' });
+  }
+  if (!isAllowedEmail(email)) {
+    return res.status(403).json({ ok: false, error: 'Email is not allowed' });
+  }
+
+  const now = Date.now();
   const existing = otpStore.get(email);
-  if (existing && Date.now() - existing.lastSentAt < OTP_COOLDOWN_MS) {
-    return res
-      .status(429)
-      .json({ error: 'Please wait before requesting another OTP' });
+  if (existing && existing.lastSentAt && now - existing.lastSentAt < OTP_COOLDOWN_MS) {
+    return res.status(429).json({ ok: false, error: 'Please wait before requesting another OTP' });
   }
 
   const otp = String(crypto.randomInt(100000, 999999));
   otpStore.set(email, {
     otpHash: hashOtp(otp),
-    expiresAt: Date.now() + OTP_TTL_MS,
+    expiresAt: now + OTP_TTL_MS,
     attempts: 0,
-    lastSentAt: Date.now(),
+    lastSentAt: now,
     verifiedUntil: 0,
   });
+
+  try {
+    await sendOtpEmail(email, otp);
+  } catch (err) {
+    otpStore.delete(email);
+    console.error('Send OTP email failed:', err);
+    return res.status(502).json({ ok: false, error: 'Failed to send OTP email' });
+  }
 
   const body = { ok: true, message: 'OTP sent' };
   if (ALLOW_MOCK_OTP) body.devOtp = otp;
@@ -145,15 +176,15 @@ app.post('/api/auth/verify-otp', (req, res) => {
   const record = otpStore.get(email);
 
   if (!record || record.expiresAt < Date.now()) {
-    return res.status(400).json({ error: 'OTP expired or missing' });
+    return res.status(400).json({ ok: false, error: 'OTP expired or missing' });
   }
   if (record.attempts >= OTP_MAX_ATTEMPTS) {
-    return res.status(429).json({ error: 'Too many OTP attempts' });
+    return res.status(429).json({ ok: false, error: 'Too many OTP attempts' });
   }
 
   record.attempts += 1;
   if (hashOtp(otp) !== record.otpHash) {
-    return res.status(400).json({ error: 'Invalid OTP' });
+    return res.status(400).json({ ok: false, error: 'Invalid OTP' });
   }
 
   record.verifiedUntil = Date.now() + 10 * 60 * 1000;
@@ -163,12 +194,12 @@ app.post('/api/auth/verify-otp', (req, res) => {
 app.post('/api/auth/login', (req, res) => {
   const email = normalizeEmail(req.body?.email);
   if (!isAllowedEmail(email)) {
-    return res.status(403).json({ error: 'Email is not allowed' });
+    return res.status(403).json({ ok: false, error: 'Email is not allowed' });
   }
 
   const record = otpStore.get(email);
   if (!record || record.verifiedUntil < Date.now()) {
-    return res.status(401).json({ error: 'OTP verification required first' });
+    return res.status(401).json({ ok: false, error: 'OTP verification required first' });
   }
 
   const expiresAt = Date.now() + 24 * 60 * 60 * 1000;
@@ -184,18 +215,8 @@ app.get('/api/auth/me', requireAuth, (req, res) => {
 });
 
 app.post('/api/auth/logout', requireAuth, (req, res) => {
-  const authHeader = req.headers.authorization || '';
-  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-  sessions.delete(token);
-  return res.json({ ok: true });
-});
-
-app.use((err, req, res, next) => {
-  if (err?.message === 'Origin not allowed by CORS') {
-    return res.status(403).json({ error: err.message });
-  }
-  console.error(err);
-  return res.status(500).json({ error: 'Internal server error' });
+  sessions.delete(req.token);
+  return res.json({ ok: true, message: 'Logged out' });
 });
 
 app.listen(PORT, () => {
