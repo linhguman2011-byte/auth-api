@@ -400,7 +400,7 @@ app.patch('/api/decks/:id', requireAuth, async (req, res) => {
 
   return res.json({ ok: true, deck: data });
 });
-app.get('/api/decks/trash', requireAuth, async (req, res) => {
+app.get('/api/decks/trash', async (req, res) => {
   if (!requireSupabase(res)) return;
   try {
     const { data, error } = await supabase
