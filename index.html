@@ -2208,10 +2208,9 @@
                     writeJsonStorage(STORAGE_TRASH_KEY, trashDecks);
                     renderDecks();
                     updateTrashBadge();
-                    if (typeof window.deleteDeckApi === "function") {
-                        window.deleteDeckApi(id).catch((err) => console.warn("Delete deck API failed:", err.message));
-                    }
-                    pushNotification("Đã chuyển bài thuyết trình vào Thùng rác", "info", true);
+                    if (typeof window.trashDeckApi === "function") {
+    window.trashDeckApi(id).catch((err) => console.warn("Trash deck API failed:", err.message));
+}
                 }
             });
 
