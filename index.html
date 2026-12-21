@@ -2854,21 +2854,64 @@
                 return data.url;
             };
         window.syncTrashFromServer = async function syncTrashFromServer() {
-  if (typeof API_BASE === "undefined" || !API_BASE) return;
-  try {
-    const res = await fetch(`${API_BASE}/api/decks/trash`, {
-      headers: typeof authHeaders === "function" ? authHeaders() : {}
-    });
-    if (!res.ok) return;
-    const data = await res.json();
-    const list = Array.isArray(data)
-      ? data
-      : (data && (data.decks || data.items || data.data)) || [];
-    if (typeof trashDecks !== "undefined") trashDecks = list;
-    if (typeof updateTrashBadge === "function") updateTrashBadge();
-  } catch (err) { console.warn("syncTrashFromServer:", err); }
-};
-window.syncTrashFromServer();
+    const base =
+      (typeof window.API_BASE === "string" && window.API_BASE) ||
+      location.origin;
+
+    const headers = {};
+    if (typeof authHeaders === "function") {
+      Object.assign(headers, authHeaders());
+    } else {
+      const token =
+        localStorage.getItem("token") ||
+        localStorage.getItem("auth_token") ||
+        localStorage.getItem("access_token");
+      if (token) headers.Authorization = `Bearer ${token}`;
+    }
+
+    try {
+      const res = await fetch(`${base}/api/decks/trash`, {
+        cache: "no-store",
+        headers
+      });
+      if (!res.ok) {
+        console.warn("syncTrashFromServer HTTP:", res.status);
+        return;
+      }
+      const data = await res.json();
+      const list = Array.isArray(data)
+        ? data
+        : (data && (data.decks || data.trash || data.items || data.data)) || [];
+
+      if (typeof trashDecks !== "undefined") trashDecks = list;
+      if (typeof updateTrashBadge === "function") updateTrashBadge();
+      if (typeof renderTrash === "function" && location.hash === "#trash") {
+        renderTrash();
+      }
+
+      const trashBtn = Array.from(document.querySelectorAll("button, a")).find(
+        (el) => el.textContent && el.textContent.includes("Thùng rác")
+      );
+      if (trashBtn) {
+        let badge = trashBtn.querySelector("[data-trash-badge], .badge, .count");
+        if (!badge && list.length > 0) {
+          badge = document.createElement("span");
+          badge.setAttribute("data-trash-badge", "1");
+          badge.style.marginLeft = "6px";
+          trashBtn.appendChild(badge);
+        }
+        if (badge) {
+          badge.textContent = list.length > 0 ? String(list.length) : "";
+          badge.style.display = list.length > 0 ? "" : "none";
+        }
+      }
+
+      window.dispatchEvent(new CustomEvent("trash:synced", { detail: list }));
+    } catch (err) {
+      console.warn("syncTrashFromServer:", err);
+    }
+  };
+  window.syncTrashFromServer();
         })();
     </script>
 </body>
