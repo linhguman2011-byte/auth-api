@@ -1461,7 +1461,7 @@
             }
 
             let decks = Array.isArray(readJsonStorage(STORAGE_DECKS_KEY, DEFAULT_DECKS)) ? readJsonStorage(STORAGE_DECKS_KEY, DEFAULT_DECKS) : DEFAULT_DECKS.slice();
-            let trashDecks = [];
+            let trashDecks = Array.isArray(readJsonStorage(STORAGE_TRASH_KEY, [])) ? readJsonStorage(STORAGE_TRASH_KEY, []) : [];
             let feedbackItems = Array.isArray(readJsonStorage(STORAGE_FB_KEY, DEFAULT_FEEDBACK)) ? readJsonStorage(STORAGE_FB_KEY, DEFAULT_FEEDBACK) : DEFAULT_FEEDBACK.slice();
             let notifications = Array.isArray(readJsonStorage(STORAGE_NOTIF_KEY, [])) ? readJsonStorage(STORAGE_NOTIF_KEY, []) : [];
             let ownerSession = loadOwnerSession();
@@ -1574,17 +1574,23 @@
                 const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
                 const tid = ctrl ? setTimeout(() => ctrl.abort(), opts.timeoutMs || 10000) : null;
                 const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
-                if (ownerSession && ownerSession.token) headers.Authorization = "Bearer " + ownerSession.token;
+                const token = (ownerSession && ownerSession.token) || localStorage.getItem("auth_token") || "";
+                if (token && !headers.Authorization) headers.Authorization = token.startsWith("Bearer ") ? token : "Bearer " + token;
                 try {
                     const res = await fetch(url, {
                         method: opts.method || "GET",
                         headers,
+                        credentials: "include",
                         body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
                         signal: ctrl ? ctrl.signal : undefined
                     });
                     let data = null;
                     try { data = await res.json(); } catch (_) { data = null; }
-                    if (!res.ok || (data && data.ok === false)) throw new Error((data && (data.error || data.message)) || ("HTTP " + res.status));
+                    if (!res.ok || (data && data.ok === false)) {
+                        const err = new Error((data && (data.error || data.message)) || ("HTTP " + res.status));
+                        err.status = res.status;
+                        throw err;
+                    }
                     return data;
                 } finally {
                     if (tid) clearTimeout(tid);
@@ -1801,6 +1807,9 @@
                 renderTrash();
                 if (window.location.hash !== "#trash") {
                     try { history.replaceState(null, "", "#trash"); } catch (_) {}
+                }
+                if (typeof window.syncTrashFromServer === "function") {
+                    window.syncTrashFromServer();
                 }
             }
 
@@ -2209,8 +2218,8 @@
                     renderDecks();
                     updateTrashBadge();
                     if (typeof window.trashDeckApi === "function") {
-    window.trashDeckApi(id).catch((err) => console.warn("Trash deck API failed:", err.message));
-}
+                        window.trashDeckApi(id).catch((err) => console.warn("Trash deck API failed:", err.message));
+                    }
                 }
             });
 
@@ -2336,19 +2345,31 @@
             const restoreAllTrashBtn = byId("restoreAllTrashBtn");
             if (restoreAllTrashBtn) restoreAllTrashBtn.addEventListener("click", () => {
                 if (!guardOwnerAction("khôi phục thùng rác")) return;
-                decks = trashDecks.concat(decks);
+                const toRestore = trashDecks.slice();
+                decks = toRestore.concat(decks);
                 trashDecks = [];
                 writeJsonStorage(STORAGE_DECKS_KEY, decks);
                 writeJsonStorage(STORAGE_TRASH_KEY, trashDecks);
                 renderDecks(); renderTrash();
+                toRestore.forEach((d) => {
+                    if (typeof window.restoreDeckApi === "function") {
+                        window.restoreDeckApi(d.id).catch((err) => console.warn("Restore deck API failed:", err.message));
+                    }
+                });
                 pushNotification("Đã khôi phục tất cả từ Thùng rác", "success", true);
             });
             const emptyTrashBtn = byId("emptyTrashBtn");
             if (emptyTrashBtn) emptyTrashBtn.addEventListener("click", () => {
                 if (!guardOwnerAction("dọn sạch thùng rác")) return;
+                const toPurge = trashDecks.slice();
                 trashDecks = [];
                 writeJsonStorage(STORAGE_TRASH_KEY, trashDecks);
                 renderTrash();
+                toPurge.forEach((d) => {
+                    if (typeof window.deleteDeckApi === "function") {
+                        window.deleteDeckApi(d.id).catch((err) => console.warn("Delete deck API failed:", err.message));
+                    }
+                });
                 pushNotification("Đã dọn sạch Thùng rác", "info", true);
             });
             const trashList = byId("trashList");
@@ -2364,11 +2385,17 @@
                     writeJsonStorage(STORAGE_DECKS_KEY, decks);
                     writeJsonStorage(STORAGE_TRASH_KEY, trashDecks);
                     renderDecks(); renderTrash();
+                    if (typeof window.restoreDeckApi === "function") {
+                        window.restoreDeckApi(id).catch((err) => console.warn("Restore deck API failed:", err.message));
+                    }
                     pushNotification("Đã khôi phục bài thuyết trình", "success", true);
                 } else {
                     trashDecks = trashDecks.filter((d) => d.id !== id);
                     writeJsonStorage(STORAGE_TRASH_KEY, trashDecks);
                     renderTrash();
+                    if (typeof window.deleteDeckApi === "function") {
+                        window.deleteDeckApi(id).catch((err) => console.warn("Delete deck API failed:", err.message));
+                    }
                     pushNotification("Đã xóa vĩnh viễn", "warning", true);
                 }
             });
@@ -2378,6 +2405,7 @@
                 if (isOwnerVerified()) {
                     ownerSession = null;
                     writeJsonStorage(STORAGE_OWNER_SESSION_KEY, null);
+                    try { localStorage.removeItem("auth_token"); } catch (_) {}
                     applyOwnerPermissionsUI();
                     renderDecks(); renderFeedback(); renderTrash();
                     pushNotification("Đã đăng xuất Chủ web", "info", true);
@@ -2467,11 +2495,18 @@
                 sub.textContent = "Đang xác minh...";
                 try {
                     const verified = await verifyOtpWithBackend(email, otp);
-                    ownerSession = { verified: true, email, token: (verified && verified.token) || "", verifiedAt: Date.now() };
+                    const nextToken = (verified && verified.token) || "";
+                    ownerSession = { verified: true, email, token: nextToken, verifiedAt: Date.now() };
                     writeJsonStorage(STORAGE_OWNER_SESSION_KEY, ownerSession);
+                    if (nextToken) {
+                        try { localStorage.setItem("auth_token", nextToken); } catch (_) {}
+                    }
                     closeModal("ownerLoginModal");
                     applyOwnerPermissionsUI();
                     renderDecks(); renderTrash(); renderFeedback(); updateViewerSlide();
+                    if (typeof window.syncTrashFromServer === "function") {
+                        window.syncTrashFromServer();
+                    }
                     pushNotification("Đã đăng nhập Chủ web (" + email + ")", "success", true);
                 } catch (err) {
                     errEl.textContent = (err && err.message) || "Xác minh OTP thất bại.";
@@ -2742,7 +2777,7 @@
                 .then(([d, t, f, n, s]) => {
                     let changed = false;
                     if (Array.isArray(d)) { decks = d; changed = true; }
-
+                    if (Array.isArray(t) && t.length && !trashDecks.length) { trashDecks = t; changed = true; }
                     if (Array.isArray(f)) { feedbackItems = f; changed = true; }
                     if (Array.isArray(n)) { notifications = n.slice(0, MAX_NOTIFICATIONS); changed = true; }
                     if (isValidOwnerSession(s)) { ownerSession = s; changed = true; }
@@ -2768,8 +2803,17 @@
     </script>
     <script>
         (() => {
-            const API_BASE = "";
             const SESSION_KEY = "slide_free_owner_session_v2";
+            const API_BASE_KEY = "slide_free_api_base_url_v1";
+
+            function resolveApiBase() {
+                if (typeof window.API_BASE === "string" && window.API_BASE.trim()) {
+                    return window.API_BASE.trim().replace(/\/+$/, "");
+                }
+                const saved = (localStorage.getItem(API_BASE_KEY) || "").trim().replace(/\/+$/, "");
+                if (saved) return saved;
+                return window.location.origin || "";
+            }
 
             function getOwnerToken() {
                 try {
@@ -2798,21 +2842,24 @@
             }
 
             window.fetchDecksApi = async function fetchDecksApi() {
-                const res = await fetch(`${API_BASE}/api/decks`, { cache: "no-store" });
+                const base = resolveApiBase();
+                const res = await fetch(`${base}/api/decks`, { cache: "no-store", credentials: "include" });
                 const data = await res.json();
                 if (!res.ok || data.ok === false) throw new Error(data.error || "GET /api/decks failed");
                 return Array.isArray(data.decks) ? data.decks : [];
             };
 
             window.saveDeckApi = async function saveDeckApi(deck) {
+                const base = resolveApiBase();
                 const payload = {
                     ...deck,
                     description: deck.description ?? deck.desc ?? "",
                     download_url: deck.download_url ?? deck.downloadUrl ?? ""
                 };
-                const res = await fetch(`${API_BASE}/api/decks`, {
+                const res = await fetch(`${base}/api/decks`, {
                     method: "POST",
                     headers: authHeaders(),
+                    credentials: "include",
                     body: JSON.stringify(payload)
                 });
                 const data = await res.json();
@@ -2822,9 +2869,11 @@
 
             // Chuyển bài vào thùng rác (PATCH) — không xóa vĩnh viễn
             window.trashDeckApi = async function trashDeckApi(id) {
-                const res = await fetch(`${API_BASE}/api/decks/${encodeURIComponent(id)}`, {
+                const base = resolveApiBase();
+                const res = await fetch(`${base}/api/decks/${encodeURIComponent(id)}`, {
                     method: "PATCH",
                     headers: authHeaders(),
+                    credentials: "include",
                     body: JSON.stringify({ action: "trash" })
                 });
                 const data = await res.json();
@@ -2834,9 +2883,11 @@
 
             // Khôi phục bài từ thùng rác (PATCH)
             window.restoreDeckApi = async function restoreDeckApi(id) {
-                const res = await fetch(`${API_BASE}/api/decks/${encodeURIComponent(id)}`, {
+                const base = resolveApiBase();
+                const res = await fetch(`${base}/api/decks/${encodeURIComponent(id)}`, {
                     method: "PATCH",
                     headers: authHeaders(),
+                    credentials: "include",
                     body: JSON.stringify({ action: "restore" })
                 });
                 const data = await res.json();
@@ -2846,29 +2897,34 @@
 
             // Xóa vĩnh viễn (DELETE)
             window.deleteDeckApi = async function deleteDeckApi(id) {
-                const res = await fetch(`${API_BASE}/api/decks/${encodeURIComponent(id)}`, {
+                const base = resolveApiBase();
+                const res = await fetch(`${base}/api/decks/${encodeURIComponent(id)}`, {
                     method: "DELETE",
-                    headers: authHeaders()
+                    headers: authHeaders(),
+                    credentials: "include"
                 });
                 const data = await res.json();
                 if (!res.ok || data.ok === false) throw new Error(data.error || "DELETE /api/decks failed");
             };
 
             window.fetchFeedbacksApi = async function fetchFeedbacksApi() {
-                const res = await fetch(`${API_BASE}/api/feedbacks`, { cache: "no-store" });
+                const base = resolveApiBase();
+                const res = await fetch(`${base}/api/feedbacks`, { cache: "no-store", credentials: "include" });
                 const data = await res.json();
                 if (!res.ok || data.ok === false) throw new Error(data.error || "GET /api/feedbacks failed");
                 return Array.isArray(data.feedbacks) ? data.feedbacks : [];
             };
 
             window.createFeedbackApi = async function createFeedbackApi(payload) {
+                const base = resolveApiBase();
                 const body = {
                     ...payload,
                     content: payload.content ?? payload.text ?? ""
                 };
-                const res = await fetch(`${API_BASE}/api/feedbacks`, {
+                const res = await fetch(`${base}/api/feedbacks`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
+                    credentials: "include",
                     body: JSON.stringify(body)
                 });
                 const data = await res.json();
@@ -2877,9 +2933,11 @@
             };
 
             window.uploadSlideApi = async function uploadSlideApi({ fileName, base64Data, contentType }) {
-                const res = await fetch(`${API_BASE}/api/upload-slide`, {
+                const base = resolveApiBase();
+                const res = await fetch(`${base}/api/upload-slide`, {
                     method: "POST",
                     headers: authHeaders(),
+                    credentials: "include",
                     body: JSON.stringify({ fileName, base64Data, contentType })
                 });
                 const data = await res.json();
@@ -2888,10 +2946,7 @@
             };
 
             window.syncTrashFromServer = async function syncTrashFromServer() {
-                const base =
-                    (typeof window.API_BASE === "string" && window.API_BASE) ||
-                    localStorage.getItem("slide_free_api_base_url_v1") ||
-                    location.origin;
+                const base = resolveApiBase();
 
                 // Luôn dọn sạch badge đỏ ảo nếu còn sót lại
                 document.querySelectorAll("[data-trash-badge]").forEach((el) => el.remove());
@@ -2903,11 +2958,15 @@
                         headers: authHeaders()
                     });
 
-                    if (!res.ok) {
-                        localStorage.setItem("slide_free_trash_v1", "[]");
-                        if (typeof trashDecks !== "undefined") trashDecks = [];
+                    if (res.status === 401 || res.status === 403) {
                         if (typeof updateTrashBadge === "function") updateTrashBadge();
                         if (typeof renderTrash === "function" && location.hash === "#trash") renderTrash();
+                        window.dispatchEvent(new CustomEvent("trash:unauthorized", { detail: { status: res.status } }));
+                        return;
+                    }
+
+                    if (!res.ok) {
+                        if (typeof updateTrashBadge === "function") updateTrashBadge();
                         return;
                     }
 
@@ -2937,4 +2996,5 @@
             window.syncTrashFromServer();
         })();
     </script>
+</body>
 </html>
