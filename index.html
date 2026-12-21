@@ -2861,17 +2861,32 @@
     const headers = {};
     if (typeof authHeaders === "function") {
       Object.assign(headers, authHeaders());
-    } else {
-      const token =
-        localStorage.getItem("token") ||
-        localStorage.getItem("auth_token") ||
-        localStorage.getItem("access_token");
-      if (token) headers.Authorization = `Bearer ${token}`;
+    }
+
+    if (!headers.Authorization) {
+      const storages = [localStorage, sessionStorage];
+      for (const st of storages) {
+        for (const k of Object.keys(st)) {
+          if (/token|auth|session|jwt/i.test(k)) {
+            const raw = st.getItem(k);
+            if (!raw) continue;
+            const val = raw.startsWith("{")
+              ? (JSON.parse(raw)?.access_token || JSON.parse(raw)?.token || "")
+              : raw.replace(/^"|"$/g, "");
+            if (val && val.length > 20) {
+              headers.Authorization = val.startsWith("Bearer ") ? val : `Bearer ${val}`;
+              break;
+            }
+          }
+        }
+        if (headers.Authorization) break;
+      }
     }
 
     try {
       const res = await fetch(`${base}/api/decks/trash`, {
         cache: "no-store",
+        credentials: "include",
         headers
       });
       if (!res.ok) {
