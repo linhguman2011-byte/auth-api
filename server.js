@@ -58,7 +58,10 @@ function requireSupabase(res) {
 }
 
 const selfOrigin = `http://localhost:${PORT}`;
-const allowedOrigins = (process.env.FRONTEND_ORIGIN || 'http://localhost:5173')
+const defaultRenderOrigin = 'https://auth-api-z0hn.onrender.com';
+const allowedOrigins = (
+  process.env.FRONTEND_ORIGIN || `http://localhost:5173,${defaultRenderOrigin}`
+)
   .split(',')
   .map((o) => o.trim())
   .filter(Boolean);
@@ -66,12 +69,18 @@ const allowedOrigins = (process.env.FRONTEND_ORIGIN || 'http://localhost:5173')
 app.use(
   cors({
     origin(origin, cb) {
-      if (!origin || origin === selfOrigin || allowedOrigins.includes(origin)) {
+      if (
+        !origin ||
+        origin === selfOrigin ||
+        origin === defaultRenderOrigin ||
+        allowedOrigins.includes(origin)
+      ) {
         return cb(null, true);
       }
       return cb(new Error('Origin not allowed by CORS'));
     },
     credentials: true,
+    allowedHeaders: ['Content-Type', 'Authorization'],
   })
 );
 app.use(express.json({ limit: '25mb' }));
@@ -79,6 +88,7 @@ app.use(express.static(__dirname));
 
 const otpStore = new Map();
 const sessions = new Map();
+const revokedTokens = new Set();
 
 function normalizeEmail(value) {
   return String(value || '').trim().toLowerCase();
@@ -104,7 +114,9 @@ function signToken(payload) {
 
 function verifyToken(token) {
   if (!token || !token.includes('.')) return null;
-  const [data, sig] = token.split('.');
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [data, sig] = parts;
   const expected = crypto
     .createHmac('sha256', AUTH_SECRET)
     .update(data)
@@ -113,7 +125,7 @@ function verifyToken(token) {
   if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
   try {
     const payload = JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
-    if (!payload?.exp || Date.now() > payload.exp) return null;
+    if (!payload?.exp || Date.now() > Number(payload.exp)) return null;
     return payload;
   } catch {
     return null;
@@ -130,10 +142,17 @@ function createOwnerSession(email) {
 function requireAuth(req, res, next) {
   const authHeader = String(req.headers.authorization || '');
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-  const payload = verifyToken(token);
-  const session = token ? sessions.get(token) : null;
 
-  if (!payload || !session || session.expiresAt < Date.now()) {
+  if (!token || revokedTokens.has(token)) {
+    return res.status(401).json({ ok: false, error: 'Unauthorized' });
+  }
+
+  const payload = verifyToken(token);
+  if (!payload || payload.role !== 'owner') {
+    return res.status(401).json({ ok: false, error: 'Unauthorized' });
+  }
+
+  if (ALLOWED_EMAILS.length > 0 && !isAllowedEmail(normalizeEmail(payload.email))) {
     return res.status(401).json({ ok: false, error: 'Unauthorized' });
   }
 
@@ -260,6 +279,7 @@ app.get('/api/auth/me', requireAuth, (req, res) => {
 
 app.post('/api/auth/logout', requireAuth, (req, res) => {
   sessions.delete(req.token);
+  revokedTokens.add(req.token);
   return res.json({ ok: true, message: 'Logged out' });
 });
 
