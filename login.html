@@ -25,11 +25,28 @@
 
   <script>
     const API = window.location.origin;
+    const SESSION_KEY = 'slide_free_owner_session_v2';
     const out = document.getElementById('out');
     let token = localStorage.getItem('auth_token') || '';
 
     const show = (data) => {
       out.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+    };
+
+    const syncOwnerSession = (email, nextToken) => {
+      localStorage.setItem('auth_token', nextToken);
+      localStorage.setItem(SESSION_KEY, JSON.stringify({
+        verified: true,
+        email,
+        token: nextToken,
+        verifiedAt: Math.floor(Date.now() / 1000),
+      }));
+    };
+
+    const clearOwnerSession = () => {
+      token = '';
+      localStorage.removeItem('auth_token');
+      localStorage.removeItem(SESSION_KEY);
     };
 
     const postJson = async (path, payload, auth = false) => {
@@ -53,8 +70,7 @@
       const email = document.getElementById('email').value.trim();
       show('Đang gửi OTP...');
       try {
-        const result = await postJson('/api/auth/send-otp', { email });
-        show(result);
+        show(await postJson('/api/auth/send-otp', { email }));
       } catch (err) {
         show({ error: 'Lỗi fetch send-otp', detail: String(err) });
       }
@@ -69,9 +85,10 @@
         if (!vResult.ok) return show(vResult);
 
         const lResult = await postJson('/api/auth/login', { email, otp });
-        if (lResult.data && lResult.data.token) {
-          token = lResult.data.token;
-          localStorage.setItem('auth_token', token);
+        const nextToken = lResult.data?.token;
+        if (lResult.ok && nextToken) {
+          token = nextToken;
+          syncOwnerSession(email, nextToken);
         }
         show(lResult);
       } catch (err) {
@@ -97,8 +114,7 @@
       show('Đang đăng xuất...');
       try {
         const result = await postJson('/api/auth/logout', null, true);
-        token = '';
-        localStorage.removeItem('auth_token');
+        clearOwnerSession();
         show(result);
       } catch (err) {
         show({ error: 'Lỗi logout', detail: String(err) });
