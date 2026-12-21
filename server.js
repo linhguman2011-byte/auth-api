@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createClient } from '@supabase/supabase-js';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import express from 'express';
@@ -29,6 +30,29 @@ const OTP_COOLDOWN_MS = (Number(process.env.OTP_COOLDOWN_SECONDS) || 60) * 1000;
 const RESEND_API_KEY = (process.env.RESEND_API_KEY || '').trim();
 const MAIL_FROM = (process.env.MAIL_FROM || 'onboarding@resend.dev').trim();
 
+const SUPABASE_URL = (process.env.SUPABASE_URL || '').trim();
+const SUPABASE_SERVICE_ROLE_KEY = (
+  process.env.SUPABASE_SERVICE_ROLE_KEY || ''
+).trim();
+
+const supabase =
+  SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY
+    ? createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      })
+    : null;
+
+function requireSupabase(res) {
+  if (!supabase) {
+    res.status(500).json({
+      ok: false,
+      error: 'Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY',
+    });
+    return false;
+  }
+  return true;
+}
+
 const selfOrigin = `http://localhost:${PORT}`;
 const allowedOrigins = (process.env.FRONTEND_ORIGIN || 'http://localhost:5173')
   .split(',')
@@ -46,7 +70,7 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json());
+app.use(express.json({ limit: '25mb' }));
 app.use(express.static(__dirname));
 
 const otpStore = new Map();
@@ -217,6 +241,135 @@ app.get('/api/auth/me', requireAuth, (req, res) => {
 app.post('/api/auth/logout', requireAuth, (req, res) => {
   sessions.delete(req.token);
   return res.json({ ok: true, message: 'Logged out' });
+});
+
+// --- Decks ---
+app.get('/api/decks', async (_req, res) => {
+  if (!requireSupabase(res)) return;
+  const { data, error } = await supabase
+    .from('decks')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('GET /api/decks failed:', error);
+    return res.status(500).json({ ok: false, error: error.message });
+  }
+  return res.json({ ok: true, decks: data ?? [] });
+});
+
+app.post('/api/decks', requireAuth, async (req, res) => {
+  if (!requireSupabase(res)) return;
+  const title = String(req.body?.title || '').trim();
+  if (!title) {
+    return res.status(400).json({ ok: false, error: 'Title is required' });
+  }
+
+  const row = {
+    id: String(req.body?.id || `deck-${Date.now()}`),
+    title,
+    source: String(req.body?.source || 'Khác'),
+    topic: String(req.body?.topic || 'Khác'),
+    description: String(req.body?.description || ''),
+    download_url: String(req.body?.download_url || ''),
+    slides: Array.isArray(req.body?.slides) ? req.body.slides : [],
+  };
+
+  const { data, error } = await supabase
+    .from('decks')
+    .upsert(row, { onConflict: 'id' })
+    .select()
+    .single();
+
+  if (error) {
+    console.error('POST /api/decks failed:', error);
+    return res.status(500).json({ ok: false, error: error.message });
+  }
+  return res.status(201).json({ ok: true, deck: data });
+});
+
+app.delete('/api/decks/:id', requireAuth, async (req, res) => {
+  if (!requireSupabase(res)) return;
+  const { error } = await supabase.from('decks').delete().eq('id', req.params.id);
+
+  if (error) {
+    console.error('DELETE /api/decks failed:', error);
+    return res.status(500).json({ ok: false, error: error.message });
+  }
+  return res.json({ ok: true });
+});
+
+// --- Feedbacks ---
+app.get('/api/feedbacks', async (_req, res) => {
+  if (!requireSupabase(res)) return;
+  const { data, error } = await supabase
+    .from('feedbacks')
+    .select('*')
+    .order('pinned', { ascending: false });
+
+  if (error) {
+    console.error('GET /api/feedbacks failed:', error);
+    return res.status(500).json({ ok: false, error: error.message });
+  }
+  return res.json({ ok: true, feedbacks: data ?? [] });
+});
+
+app.post('/api/feedbacks', async (req, res) => {
+  if (!requireSupabase(res)) return;
+  const content = String(req.body?.content || '').trim();
+  if (!content) {
+    return res.status(400).json({ ok: false, error: 'Content is required' });
+  }
+
+  const row = {
+    id: `fb-${Date.now()}`,
+    author: String(req.body?.author || 'Khách'),
+    type: String(req.body?.type || 'suggestion'),
+    content,
+    pinned: false,
+    reactions: {},
+    created_at: new Date().toLocaleString('vi-VN'),
+  };
+
+  const { data, error } = await supabase
+    .from('feedbacks')
+    .insert(row)
+    .select()
+    .single();
+
+  if (error) {
+    console.error('POST /api/feedbacks failed:', error);
+    return res.status(500).json({ ok: false, error: error.message });
+  }
+  return res.status(201).json({ ok: true, feedback: data });
+});
+
+// --- Upload slide lên bucket `slides` ---
+app.post('/api/upload-slide', requireAuth, async (req, res) => {
+  if (!requireSupabase(res)) return;
+  const { fileName, base64Data, contentType } = req.body || {};
+  if (!fileName || !base64Data) {
+    return res.status(400).json({ ok: false, error: 'Missing fileName or base64Data' });
+  }
+
+  const safeName = String(fileName).replace(/[^a-zA-Z0-9._-]/g, '_');
+  const filePath = `${Date.now()}-${safeName}`;
+  const buffer = Buffer.from(String(base64Data), 'base64');
+
+  const { error } = await supabase.storage
+    .from('slides')
+    .upload(filePath, buffer, {
+      contentType: contentType || 'image/png',
+      upsert: false,
+    });
+
+  if (error) {
+    console.error('POST /api/upload-slide failed:', error);
+    return res.status(500).json({ ok: false, error: error.message });
+  }
+
+  const { data } = supabase.storage.from('slides').getPublicUrl(filePath);
+  return res.json({ ok: true, url: data.publicUrl, path: filePath });
 });
 
 app.listen(PORT, () => {
