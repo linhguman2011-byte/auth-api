@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Đăng nhập OTP</title>
+  <style>
+    body { font-family: sans-serif; max-width: 420px; margin: 48px auto; padding: 0 16px; }
+    input, button { width: 100%; padding: 10px; margin: 6px 0; box-sizing: border-box; }
+    pre { background: #f4f4f4; padding: 12px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h2>Đăng nhập OTP</h2>
+
+  <input id="email" type="email" value="linhguman2011@gmail.com" placeholder="Email" />
+  <button id="sendBtn" type="button">1. Gửi OTP</button>
+
+  <input id="otp" type="text" placeholder="Nhập mã OTP 6 số" />
+  <button id="verifyBtn" type="button">2. Xác thực &amp; Đăng nhập</button>
+
+  <button id="meBtn" type="button">3. Kiểm tra phiên (/me)</button>
+  <button id="logoutBtn" type="button">4. Đăng xuất</button>
+
+  <pre id="out">Chưa có thao tác.</pre>
+
+  <script>
+    const API = 'http://localhost:4000';
+    const out = document.getElementById('out');
+    let token = localStorage.getItem('auth_token') || '';
+
+    const show = (data) => { out.textContent = JSON.stringify(data, null, 2); };
+
+    document.getElementById('sendBtn').onclick = async () => {
+      const email = document.getElementById('email').value.trim();
+      const res = await fetch(`${API}/api/auth/send-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json();
+      if (data.devOtp) document.getElementById('otp').value = data.devOtp;
+      show(data);
+    };
+
+    document.getElementById('verifyBtn').onclick = async () => {
+      const email = document.getElementById('email').value.trim();
+      const otp = document.getElementById('otp').value.trim();
+
+      const vRes = await fetch(`${API}/api/auth/verify-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, otp }),
+      });
+      const vData = await vRes.json();
+      if (!vRes.ok) return show(vData);
+
+      const lRes = await fetch(`${API}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const lData = await lRes.json();
+      if (lData.token) {
+        token = lData.token;
+        localStorage.setItem('auth_token', token);
+      }
+      show(lData);
+    };
+
+    document.getElementById('meBtn').onclick = async () => {
+      const res = await fetch(`${API}/api/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      show(await res.json());
+    };
+
+    document.getElementById('logoutBtn').onclick = async () => {
+      const res = await fetch(`${API}/api/auth/logout`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      token = '';
+      localStorage.removeItem('auth_token');
+      show(await res.json());
+    };
+  </script>
+</body>
+</html>
