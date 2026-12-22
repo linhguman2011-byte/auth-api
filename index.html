@@ -2477,21 +2477,30 @@
                 if (!trashDecks.length) return;
                 const snapshot = trashDecks.slice();
                 if (typeof window.deleteDeckApi === "function") {
+                    emptyTrashBtn.disabled = true;
                     try {
-                        for (const item of snapshot) {
-                            await window.deleteDeckApi(item.id);
-                        }
+                        const results = await Promise.allSettled(
+                            snapshot.map((item) => window.deleteDeckApi(item.id))
+                        );
+                        const failed = results.filter((r) => r.status === "rejected");
                         if (typeof window.syncTrashFromServer === "function") {
                             await window.syncTrashFromServer({ force: true });
-                        } else {
+                        } else if (!failed.length) {
                             setTrashState([], { forceRender: true });
                         }
-                        pushNotification("Đã dọn sạch Thùng rác chung", "info", true);
+                        if (failed.length) {
+                            const reason = failed[0].reason && failed[0].reason.message ? failed[0].reason.message : "";
+                            pushNotification(`Dọn rác lỗi ${failed.length}/${snapshot.length}${reason ? ": " + reason : ""}`, "warning", true);
+                        } else {
+                            pushNotification("Đã dọn sạch Thùng rác chung", "info", true);
+                        }
                         return;
                     } catch (err) {
                         pushNotification("Dọn sạch thùng rác thất bại: " + (err && err.message ? err.message : ""), "error", true);
                         if (typeof window.syncTrashFromServer === "function") window.syncTrashFromServer({ force: true });
                         return;
+                    } finally {
+                        emptyTrashBtn.disabled = false;
                     }
                 }
                 setTrashState([], { forceRender: true });
