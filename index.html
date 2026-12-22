@@ -3207,7 +3207,18 @@
                 if (!res.ok || data.ok === false) throw new Error(data.error || "POST /api/feedbacks failed");
                 return data.feedback;
             };
-
+window.deleteFeedbackApi = async function deleteFeedbackApi(id) {
+  const base = resolveApiBase();
+  const res = await fetch(`${base}/api/feedbacks/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.ok === false) {
+    throw new Error(data.error || "DELETE /api/feedbacks failed");
+  }
+  return data;
+};
             window.uploadSlideApi = async function uploadSlideApi({ fileName, base64Data, contentType }) {
                 const base = resolveApiBase();
                 const res = await fetch(`${base}/api/upload-slide`, {
