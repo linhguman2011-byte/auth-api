@@ -3051,6 +3051,7 @@
                     feedbackItems = feedbackItems.filter((f) => String(f.id) !== targetId);
                     writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
                     renderFeedback();
+                    pushNotification("Đã xóa góp ý vĩnh viễn", "info", true);
                     try {
                         if (typeof window.deleteFeedbackApi === "function") {
                             await window.deleteFeedbackApi(targetId);
@@ -3066,13 +3067,12 @@
                             .filter((f) => f && !deletedSet.has(String(f.id)));
                         writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
                         renderFeedback();
-                        pushNotification("Đã xóa góp ý vĩnh viễn", "info", true);
                     } catch (err) {
                         removeDeletedFeedbackId(targetId);
                         feedbackItems = prevItems;
                         writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
                         renderFeedback();
-                        pushNotification("Xóa góp ý trên máy chủ thất bại: " + (err && err.message ? err.message : ""), "error", true);
+                        pushNotification("Đồng bộ xóa góp ý trên máy chủ thất bại: " + (err && err.message ? err.message : ""), "error", true);
                     } finally {
                         delFb.disabled = false;
                     }
