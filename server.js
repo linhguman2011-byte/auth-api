@@ -400,6 +400,7 @@ app.patch('/api/decks/:id', requireAuth, async (req, res) => {
 
   return res.json({ ok: true, deck: data });
 });
+
 app.get('/api/decks/trash', async (req, res) => {
   if (!requireSupabase(res)) return;
   try {
@@ -419,16 +420,21 @@ app.get('/api/decks/trash', async (req, res) => {
     return res.status(500).json({ ok: false, error: 'Failed to load trash' });
   }
 });
-// Xóa vĩnh viễn
+
+// Xóa vĩnh viễn deck
 app.delete('/api/decks/:id', requireAuth, async (req, res) => {
   if (!requireSupabase(res)) return;
-  const { error } = await supabase.from('decks').delete().eq('id', req.params.id);
+  const id = decodeURIComponent(String(req.params.id || '')).trim();
+  const { data, error } = await supabase.from('decks').delete().eq('id', id).select('id');
 
   if (error) {
     console.error('DELETE /api/decks failed:', error);
     return res.status(500).json({ ok: false, error: error.message });
   }
-  return res.json({ ok: true });
+  if (!data || data.length === 0) {
+    return res.status(404).json({ ok: false, error: 'Deck not found' });
+  }
+  return res.json({ ok: true, deletedId: data[0].id });
 });
 
 // --- Feedbacks ---
@@ -437,7 +443,8 @@ app.get('/api/feedbacks', async (_req, res) => {
   const { data, error } = await supabase
     .from('feedbacks')
     .select('*')
-    .order('pinned', { ascending: false });
+    .order('pinned', { ascending: false })
+    .order('created_at', { ascending: false });
 
   if (error) {
     console.error('GET /api/feedbacks failed:', error);
@@ -454,13 +461,13 @@ app.post('/api/feedbacks', async (req, res) => {
   }
 
   const row = {
-    id: `fb-${Date.now()}`,
-    author: String(req.body?.author || 'Khách'),
-    type: String(req.body?.type || 'suggestion'),
+    id: `fb-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+    author: String(req.body?.author || 'Khách').trim() || 'Khách',
+    type: req.body?.type === 'comment' ? 'comment' : 'suggestion',
     content,
     pinned: false,
     reactions: {},
-    created_at: new Date().toLocaleString('vi-VN'),
+    created_at: new Date().toISOString(),
   };
 
   const { data, error } = await supabase
@@ -486,6 +493,11 @@ app.post('/api/feedbacks', async (req, res) => {
 
 app.patch('/api/feedbacks/:id', requireAuth, async (req, res) => {
   if (!requireSupabase(res)) return;
+  const id = decodeURIComponent(String(req.params.id || '')).trim();
+  if (!id) {
+    return res.status(400).json({ ok: false, error: 'Invalid feedback id' });
+  }
+
   const patch = {};
   if (typeof req.body?.pinned === 'boolean') patch.pinned = req.body.pinned;
   if (req.body?.reactions && typeof req.body.reactions === 'object') {
@@ -495,7 +507,7 @@ app.patch('/api/feedbacks/:id', requireAuth, async (req, res) => {
   const { data, error } = await supabase
     .from('feedbacks')
     .update(patch)
-    .eq('id', req.params.id)
+    .eq('id', id)
     .select()
     .single();
 
@@ -508,12 +520,27 @@ app.patch('/api/feedbacks/:id', requireAuth, async (req, res) => {
 
 app.delete('/api/feedbacks/:id', requireAuth, async (req, res) => {
   if (!requireSupabase(res)) return;
-  const { error } = await supabase.from('feedbacks').delete().eq('id', req.params.id);
+  const id = decodeURIComponent(String(req.params.id || '')).trim();
+  if (!id) {
+    return res.status(400).json({ ok: false, error: 'Invalid feedback id' });
+  }
+
+  const { data, error } = await supabase
+    .from('feedbacks')
+    .delete()
+    .eq('id', id)
+    .select('id');
+
   if (error) {
     console.error('DELETE /api/feedbacks failed:', error);
     return res.status(500).json({ ok: false, error: error.message });
   }
-  return res.json({ ok: true });
+
+  if (!data || data.length === 0) {
+    return res.status(404).json({ ok: false, error: 'Feedback not found' });
+  }
+
+  return res.json({ ok: true, deletedId: data[0].id });
 });
 
 // --- Notifications (đồng bộ chuông thông báo) ---
