@@ -1573,6 +1573,16 @@
             let toastTimer = null;
             let noLinkTimer = null;
 
+            // Patch chống lặp ảnh Thùng rác (race condition khi xóa vĩnh viễn / dọn rác)
+            let trashSyncVersion = 0;
+            const pendingPurgeIds = new Set();
+
+            function filterPendingPurge(list) {
+                if (!Array.isArray(list) || !pendingPurgeIds.size) return Array.isArray(list) ? list : [];
+                return list.filter((d) => d && !pendingPurgeIds.has(String(d.id)));
+            }
+            window.__slideFreeFilterPendingPurge = filterPendingPurge;
+
             const deckSyncTimers = new Map();
             const deckSyncInFlight = new Map();
 
@@ -1850,7 +1860,7 @@
 
             function setTrashState(nextList, options) {
                 const opts = options || {};
-                const normalized = Array.isArray(nextList) ? nextList : [];
+                const normalized = filterPendingPurge(Array.isArray(nextList) ? nextList : []);
                 trashDecks = normalized;
                 writeJsonStorage(STORAGE_TRASH_KEY, trashDecks);
                 updateTrashBadge();
@@ -2442,6 +2452,7 @@
                         clearTimeout(pendingTimer);
                         deckSyncTimers.delete(id);
                     }
+                    pendingPurgeIds.delete(String(id));
                     decks = decks.filter((d) => d.id !== id);
                     clearDeckPendingSync(id);
                     writeJsonStorage(STORAGE_DECKS_KEY, decks);
@@ -2647,18 +2658,24 @@
                 if (!guardOwnerAction("dọn sạch thùng rác")) return;
                 if (!trashDecks.length) return;
                 const snapshot = trashDecks.slice();
+                const myVer = ++trashSyncVersion;
+                snapshot.forEach((item) => item && item.id && pendingPurgeIds.add(String(item.id)));
                 setTrashState([], { forceRender: true });
                 pushNotification("Đã dọn sạch Thùng rác", "info", true);
 
                 if (typeof window.deleteDeckApi === "function") {
                     const results = await Promise.allSettled(snapshot.map((item) => window.deleteDeckApi(item.id)));
-                    const failed = results.filter((r) => r.status === "rejected");
-                    if (failed.length) {
-                        setTrashState(snapshot.concat(trashDecks), { forceRender: true });
-                        const reason = failed[0].reason && failed[0].reason.message ? failed[0].reason.message : "";
-                        pushNotification(`Dọn rác lỗi ${failed.length}/${snapshot.length}${reason ? ": " + reason : ""}`, "warning", true);
-                        if (typeof window.syncTrashFromServer === "function") window.syncTrashFromServer({ force: true });
-                        return;
+                    const failedItems = snapshot.filter((_, idx) => results[idx].status === "rejected");
+                    failedItems.forEach((item) => item && item.id && pendingPurgeIds.delete(String(item.id)));
+
+                    if (myVer !== trashSyncVersion) return;
+
+                    if (failedItems.length) {
+                        setTrashState(filterPendingPurge(failedItems.concat(trashDecks)), { forceRender: true });
+                        const reason = results.find((r) => r.status === "rejected")?.reason?.message || "";
+                        pushNotification(`Dọn rác lỗi ${failedItems.length}/${snapshot.length}${reason ? ": " + reason : ""}`, "warning", true);
+                    } else {
+                        snapshot.forEach((item) => item && item.id && pendingPurgeIds.delete(String(item.id)));
                     }
                     if (typeof window.syncTrashFromServer === "function") {
                         window.syncTrashFromServer({ force: true });
@@ -2677,8 +2694,8 @@
                 const prevDecks = decks.slice();
                 const isRestore = b.getAttribute("data-action") === "restore";
 
-                setTrashState(trashDecks.filter((d) => d.id !== id), { forceRender: true });
                 if (isRestore) {
+                    setTrashState(trashDecks.filter((d) => d.id !== id), { forceRender: true });
                     decks.unshift(target);
                     writeJsonStorage(STORAGE_DECKS_KEY, decks);
                     renderDecks();
@@ -2696,13 +2713,21 @@
                         }
                     }
                 } else {
+                    const idStr = String(id);
+                    const myVer = ++trashSyncVersion;
+                    pendingPurgeIds.add(idStr);
+                    setTrashState(trashDecks.filter((d) => String(d.id) !== idStr), { forceRender: true });
                     pushNotification("Đã xóa vĩnh viễn", "warning", true);
                     if (typeof window.deleteDeckApi === "function") {
                         try {
                             await window.deleteDeckApi(id);
-                            if (typeof window.syncTrashFromServer === "function") window.syncTrashFromServer({ force: true });
+                            pendingPurgeIds.delete(idStr);
+                            if (myVer === trashSyncVersion && typeof window.syncTrashFromServer === "function") {
+                                window.syncTrashFromServer({ force: true });
+                            }
                         } catch (err) {
-                            setTrashState(prevTrash, { forceRender: true });
+                            pendingPurgeIds.delete(idStr);
+                            setTrashState(filterPendingPurge(prevTrash), { forceRender: true });
                             pushNotification("Xóa vĩnh viễn thất bại: " + (err && err.message ? err.message : ""), "error", true);
                         }
                     }
@@ -3185,7 +3210,7 @@
                         if (decksSig(decks) !== prevDecksSig) decksChanged = true;
                     }
                     if (Array.isArray(t) && !trashDecks.length) {
-                        trashDecks = t;
+                        trashDecks = filterPendingPurge(t);
                         if (JSON.stringify(trashDecks.map((x) => x && x.id)) !== prevTrashSig) trashChanged = true;
                     }
                     if (Array.isArray(f)) {
@@ -3491,9 +3516,12 @@
                         }
 
                         const data = await res.json();
-                        const list = Array.isArray(data)
+                        const rawList = Array.isArray(data)
                             ? data
                             : (data && (data.decks || data.trash || data.items || data.data)) || [];
+                        const list = typeof window.__slideFreeFilterPendingPurge === "function"
+                            ? window.__slideFreeFilterPendingPurge(rawList)
+                            : rawList;
 
                         const nextStr = JSON.stringify(list);
                         const prevStr = localStorage.getItem(TRASH_KEY) || "[]";
