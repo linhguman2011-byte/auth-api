@@ -161,6 +161,65 @@ function requireAuth(req, res, next) {
   return next();
 }
 
+function normalizeDeckRow(row) {
+  if (!row || typeof row !== 'object') return null;
+  const description = String(row.description ?? row.desc ?? '');
+  const downloadUrl = String(row.download_url ?? row.downloadUrl ?? '');
+  const slides = Array.isArray(row.slides) ? row.slides : [];
+  return {
+    ...row,
+    description,
+    desc: description,
+    download_url: downloadUrl,
+    downloadUrl,
+    slides,
+  };
+}
+
+async function queryDecks({ scope = 'active', orderColumn = 'created_at' } = {}) {
+  let query = supabase.from('decks').select('*');
+  if (orderColumn) {
+    query = query.order(orderColumn, { ascending: false });
+  }
+  if (scope === 'trash') {
+    query = query.not('deleted_at', 'is', null);
+  } else if (scope === 'active') {
+    query = query.is('deleted_at', null);
+  }
+  return query;
+}
+
+async function selectDecksWithFallback(scope = 'active') {
+  let result = await queryDecks({ scope, orderColumn: 'created_at' });
+  if (!result.error) {
+    return (result.data ?? []).map(normalizeDeckRow).filter(Boolean);
+  }
+
+  const msg = String(result.error.message || '').toLowerCase();
+  const missingDeletedAt = msg.includes('deleted_at');
+  const missingCreatedAt = msg.includes('created_at');
+
+  if (missingCreatedAt) {
+    result = await queryDecks({
+      scope: missingDeletedAt ? 'all' : scope,
+      orderColumn: null,
+    });
+    if (!result.error) {
+      return (result.data ?? []).map(normalizeDeckRow).filter(Boolean);
+    }
+  }
+
+  if (missingDeletedAt) {
+    result = await queryDecks({ scope: 'all', orderColumn: 'created_at' });
+    if (!result.error) {
+      const rows = (result.data ?? []).map(normalizeDeckRow).filter(Boolean);
+      return scope === 'trash' ? [] : rows;
+    }
+  }
+
+  throw result.error;
+}
+
 async function createNotification({ title, message = '', type = 'info', target_id = null }) {
   if (!supabase) return;
   const row = {
@@ -205,6 +264,16 @@ async function sendOtpEmail(email, otp) {
     throw new Error(`Resend API error ${res.status}: ${errText}`);
   }
 }
+
+// --- Health ---
+app.get('/api/health', (_req, res) => {
+  return res.json({
+    ok: true,
+    supabaseConfigured: Boolean(supabase),
+    allowedEmailsCount: ALLOWED_EMAILS.length,
+    env: NODE_ENV,
+  });
+});
 
 // --- Auth ---
 app.post('/api/auth/send-otp', async (req, res) => {
@@ -306,21 +375,13 @@ app.get('/api/decks', async (req, res) => {
   if (!requireSupabase(res)) return;
   const scope = String(req.query?.scope || 'active');
 
-  let query = supabase.from('decks').select('*').order('created_at', { ascending: false });
-  if (scope === 'trash') {
-    query = query.not('deleted_at', 'is', null);
-  } else if (scope === 'all') {
-    // trả tất cả
-  } else {
-    query = query.is('deleted_at', null);
-  }
-
-  const { data, error } = await query;
-  if (error) {
+  try {
+    const decks = await selectDecksWithFallback(scope);
+    return res.json({ ok: true, decks });
+  } catch (error) {
     console.error('GET /api/decks failed:', error);
-    return res.status(500).json({ ok: false, error: error.message });
+    return res.status(500).json({ ok: false, error: error?.message || 'Failed to load decks' });
   }
-  return res.json({ ok: true, decks: data ?? [] });
 });
 
 app.post('/api/decks', requireAuth, async (req, res) => {
@@ -330,23 +391,39 @@ app.post('/api/decks', requireAuth, async (req, res) => {
     return res.status(400).json({ ok: false, error: 'Title is required' });
   }
 
+  const description = String(req.body?.description ?? req.body?.desc ?? '');
+  const downloadUrl = String(req.body?.download_url ?? req.body?.downloadUrl ?? '');
+  const slides = Array.isArray(req.body?.slides) ? req.body.slides : [];
+
   const row = {
     id: String(req.body?.id || `deck-${Date.now()}`),
     title,
     source: String(req.body?.source || 'Khác'),
     topic: String(req.body?.topic || 'Khác'),
-    description: String(req.body?.description || ''),
-    download_url: String(req.body?.download_url || ''),
-    slides: Array.isArray(req.body?.slides) ? req.body.slides : [],
+    description,
+    download_url: downloadUrl,
+    slides,
     deleted_at: null,
     deleted_by: null,
   };
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('decks')
     .upsert(row, { onConflict: 'id' })
     .select()
     .single();
+
+  if (error && String(error.message || '').toLowerCase().includes('deleted_by')) {
+    const fallbackRow = { ...row };
+    delete fallbackRow.deleted_by;
+    const retry = await supabase
+      .from('decks')
+      .upsert(fallbackRow, { onConflict: 'id' })
+      .select()
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
 
   if (error) {
     console.error('POST /api/decks failed:', error);
@@ -360,7 +437,7 @@ app.post('/api/decks', requireAuth, async (req, res) => {
     target_id: data.id,
   });
 
-  return res.status(201).json({ ok: true, deck: data });
+  return res.status(201).json({ ok: true, deck: normalizeDeckRow(data) });
 });
 
 // Chuyển vào thùng rác hoặc khôi phục
@@ -379,12 +456,24 @@ app.patch('/api/decks/:id', requireAuth, async (req, res) => {
     return res.status(400).json({ ok: false, error: 'Invalid action (use trash or restore)' });
   }
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('decks')
     .update(patch)
     .eq('id', req.params.id)
     .select()
     .single();
+
+  if (error && String(error.message || '').toLowerCase().includes('deleted_by')) {
+    const fallbackPatch = { deleted_at: patch.deleted_at };
+    const retry = await supabase
+      .from('decks')
+      .update(fallbackPatch)
+      .eq('id', req.params.id)
+      .select()
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
 
   if (error) {
     console.error('PATCH /api/decks failed:', error);
@@ -398,26 +487,17 @@ app.patch('/api/decks/:id', requireAuth, async (req, res) => {
     target_id: req.params.id,
   });
 
-  return res.json({ ok: true, deck: data });
+  return res.json({ ok: true, deck: normalizeDeckRow(data) });
 });
 
-app.get('/api/decks/trash', async (req, res) => {
+app.get('/api/decks/trash', async (_req, res) => {
   if (!requireSupabase(res)) return;
   try {
-    const { data, error } = await supabase
-      .from('decks')
-      .select('*')
-      .not('deleted_at', 'is', null)
-      .order('deleted_at', { ascending: false });
-
-    if (error) {
-      console.error('GET /api/decks/trash failed:', error);
-      return res.status(500).json({ ok: false, error: error.message });
-    }
-    return res.json({ ok: true, decks: data || [] });
+    const decks = await selectDecksWithFallback('trash');
+    return res.json({ ok: true, decks });
   } catch (err) {
     console.error('GET /api/decks/trash exception:', err);
-    return res.status(500).json({ ok: false, error: 'Failed to load trash' });
+    return res.status(500).json({ ok: false, error: err?.message || 'Failed to load trash' });
   }
 });
 
@@ -455,7 +535,7 @@ app.get('/api/feedbacks', async (_req, res) => {
 
 app.post('/api/feedbacks', async (req, res) => {
   if (!requireSupabase(res)) return;
-  const content = String(req.body?.content || '').trim();
+  const content = String(req.body?.content ?? req.body?.text ?? '').trim();
   if (!content) {
     return res.status(400).json({ ok: false, error: 'Content is required' });
   }
@@ -601,6 +681,15 @@ app.post('/api/upload-slide', requireAuth, async (req, res) => {
 
   const { data } = supabase.storage.from('slides').getPublicUrl(filePath);
   return res.json({ ok: true, url: data.publicUrl, path: filePath });
+});
+
+// --- Error handler ---
+app.use((err, _req, res, _next) => {
+  if (err?.type === 'entity.parse.failed') {
+    return res.status(400).json({ ok: false, error: 'Invalid JSON body' });
+  }
+  console.error('Unhandled server error:', err);
+  return res.status(500).json({ ok: false, error: err?.message || 'Internal server error' });
 });
 
 app.listen(PORT, () => {
