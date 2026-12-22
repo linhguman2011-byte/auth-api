@@ -3219,6 +3219,68 @@ window.deleteFeedbackApi = async function deleteFeedbackApi(id) {
   }
   return data;
 };
+            function normalizeFeedbackItem(item) {
+  if (!item || typeof item !== "object") return null;
+  const id = item.id ?? item._id ?? item.feedbackId ?? "";
+  const author = String(item.author ?? item.name ?? item.user ?? "Khách").trim() || "Khách";
+  const kind = String(item.kind ?? item.type ?? "suggestion").trim();
+  const content = String(
+    item.content ?? item.message ?? item.body ?? item.text ?? item.note ?? ""
+  ).trim();
+  const createdAt = item.createdAt ?? item.created_at ?? item.time ?? "";
+  const pinned = Boolean(item.pinned ?? item.isPinned ?? false);
+  return { ...item, id, author, kind, content, createdAt, pinned };
+}
+
+async function deleteFeedbackAndSync(id, btnEl) {
+  if (!id) return;
+  if (btnEl) btnEl.disabled = true;
+
+  try {
+    if (typeof window.deleteFeedbackApi === "function") {
+      await window.deleteFeedbackApi(id);
+    } else {
+      const base = typeof resolveApiBase === "function" ? resolveApiBase() : "";
+      const res = await fetch(`${base}/api/feedbacks/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: typeof authHeaders === "function" ? authHeaders() : {},
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.error || `DELETE /api/feedbacks failed (${res.status})`);
+      }
+    }
+
+    const rawList = typeof window.fetchFeedbacksApi === "function"
+      ? await window.fetchFeedbacksApi()
+      : [];
+    const normalized = Array.isArray(rawList)
+      ? rawList.map(normalizeFeedbackItem).filter(Boolean)
+      : [];
+
+    if (typeof feedbacks !== "undefined") {
+      feedbacks = normalized;
+    }
+    if (typeof renderFeedbacks === "function") {
+      renderFeedbacks(normalized);
+    }
+  } catch (err) {
+    console.error("Xóa góp ý thất bại:", err);
+    if (typeof showToast === "function") {
+      showToast("Không xóa được góp ý trên máy chủ (kiểm tra quyền/API).");
+    }
+  } finally {
+    if (btnEl) btnEl.disabled = false;
+  }
+}
+
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-delete-feedback], .feedback-delete-btn");
+  if (!btn) return;
+  const card = btn.closest("[data-feedback-id]");
+  const id = btn.dataset.deleteFeedback || btn.dataset.id || card?.dataset.feedbackId;
+  deleteFeedbackAndSync(id, btn);
+});
             window.uploadSlideApi = async function uploadSlideApi({ fileName, base64Data, contentType }) {
                 const base = resolveApiBase();
                 const res = await fetch(`${base}/api/upload-slide`, {
