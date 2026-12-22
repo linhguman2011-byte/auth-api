@@ -1280,6 +1280,7 @@
             const STORAGE_DECKS_KEY = "slide_free_decks_v1";
             const STORAGE_TRASH_KEY = "slide_free_trash_v1";
             const STORAGE_FB_KEY = "slide_free_feedback_v1";
+            const STORAGE_DELETED_FB_KEY = "slide_free_deleted_fb_ids_v1";
             const STORAGE_THEME_KEY = "slide_free_theme_v1";
             const STORAGE_OWNER_SESSION_KEY = "slide_free_owner_session_v2";
             const STORAGE_API_BASE_KEY = "slide_free_api_base_url_v1";
@@ -1459,6 +1460,21 @@
                 try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
             }
 
+            function getDeletedFeedbackIds() {
+                const arr = readJsonStorage(STORAGE_DELETED_FB_KEY, []);
+                return Array.isArray(arr) ? arr.map(String).filter(Boolean) : [];
+            }
+            function addDeletedFeedbackId(id) {
+                if (!id) return;
+                const set = new Set(getDeletedFeedbackIds());
+                set.add(String(id));
+                writeJsonStorage(STORAGE_DELETED_FB_KEY, Array.from(set).slice(-200));
+            }
+            function removeDeletedFeedbackId(id) {
+                const next = getDeletedFeedbackIds().filter((x) => x !== String(id));
+                writeJsonStorage(STORAGE_DELETED_FB_KEY, next);
+            }
+
             function getPendingDeckIds() {
                 const arr = readJsonStorage(STORAGE_PENDING_DECKS_KEY, []);
                 return Array.isArray(arr) ? arr.filter((x) => typeof x === "string" && x) : [];
@@ -1510,7 +1526,10 @@
             let decks = Array.isArray(readJsonStorage(STORAGE_DECKS_KEY, DEFAULT_DECKS)) ? readJsonStorage(STORAGE_DECKS_KEY, DEFAULT_DECKS) : DEFAULT_DECKS.slice();
             let trashDecks = Array.isArray(readJsonStorage(STORAGE_TRASH_KEY, [])) ? readJsonStorage(STORAGE_TRASH_KEY, []) : [];
             const rawInitialFb = readJsonStorage(STORAGE_FB_KEY, DEFAULT_FEEDBACK);
-            let feedbackItems = Array.isArray(rawInitialFb) ? rawInitialFb.map(normalizeFeedbackClient).filter(Boolean) : DEFAULT_FEEDBACK.slice();
+            const initialDeletedSet = new Set(getDeletedFeedbackIds());
+            let feedbackItems = Array.isArray(rawInitialFb)
+                ? rawInitialFb.map(normalizeFeedbackClient).filter((f) => f && !initialDeletedSet.has(String(f.id)))
+                : DEFAULT_FEEDBACK.slice();
             let notifications = Array.isArray(readJsonStorage(STORAGE_NOTIF_KEY, [])) ? readJsonStorage(STORAGE_NOTIF_KEY, []) : [];
             let ownerSession = loadOwnerSession();
 
@@ -2911,9 +2930,18 @@
                 if (typeof window.createFeedbackApi === "function") {
                     try {
                         const created = await window.createFeedbackApi(newFb);
-                        if (created && typeof window.fetchFeedbacksApi === "function") {
+                        const createdId = created && created.id ? String(created.id) : "";
+                        if (createdId) {
+                            removeDeletedFeedbackId(createdId);
+                            feedbackItems = feedbackItems.map((f) => (String(f.id) === String(newFb.id) ? normalizeFeedbackClient(created) : f)).filter(Boolean);
+                            writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
+                        }
+                        if (typeof window.fetchFeedbacksApi === "function") {
                             const latest = await window.fetchFeedbacksApi();
-                            feedbackItems = Array.isArray(latest) ? latest.map(normalizeFeedbackClient).filter(Boolean) : feedbackItems;
+                            const deletedSet = new Set(getDeletedFeedbackIds());
+                            feedbackItems = Array.isArray(latest)
+                                ? latest.map(normalizeFeedbackClient).filter((f) => f && !deletedSet.has(String(f.id)))
+                                : feedbackItems;
                             writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
                         }
                     } catch (err) {
@@ -2945,23 +2973,28 @@
                     if (!targetId) return;
                     const prevItems = feedbackItems.slice();
                     delFb.disabled = true;
+                    addDeletedFeedbackId(targetId);
                     feedbackItems = feedbackItems.filter((f) => String(f.id) !== targetId);
                     writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
                     renderFeedback();
                     try {
                         if (typeof window.deleteFeedbackApi === "function") {
                             await window.deleteFeedbackApi(targetId);
+                        } else {
+                            await apiRequest(`/api/feedbacks/${encodeURIComponent(targetId)}`, { method: "DELETE" });
                         }
-                        if (typeof window.fetchFeedbacksApi === "function") {
-                            const serverList = await window.fetchFeedbacksApi();
-                            feedbackItems = Array.isArray(serverList)
-                                ? serverList.map(normalizeFeedbackClient).filter(Boolean)
-                                : [];
-                            writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
-                            renderFeedback();
-                        }
-                        pushNotification("Đã xóa góp ý", "info", true);
+                        const latestRaw = typeof window.fetchFeedbacksApi === "function"
+                            ? await window.fetchFeedbacksApi()
+                            : ((await apiRequest("/api/feedbacks", { timeoutMs: 6000 })).feedbacks || []);
+                        const deletedSet = new Set(getDeletedFeedbackIds());
+                        feedbackItems = (Array.isArray(latestRaw) ? latestRaw : [])
+                            .map(normalizeFeedbackClient)
+                            .filter((f) => f && !deletedSet.has(String(f.id)));
+                        writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
+                        renderFeedback();
+                        pushNotification("Đã xóa góp ý vĩnh viễn", "info", true);
                     } catch (err) {
+                        removeDeletedFeedbackId(targetId);
                         feedbackItems = prevItems;
                         writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
                         renderFeedback();
@@ -3060,7 +3093,8 @@
                         if (JSON.stringify(trashDecks.map((x) => x && x.id)) !== prevTrashSig) trashChanged = true;
                     }
                     if (Array.isArray(f)) {
-                        feedbackItems = f.map(normalizeFeedbackClient).filter(Boolean);
+                        const deletedSet = new Set(getDeletedFeedbackIds());
+                        feedbackItems = f.map(normalizeFeedbackClient).filter((item) => item && !deletedSet.has(String(item.id)));
                         if (feedbackSig(feedbackItems) !== prevFbSig) fbChanged = true;
                     }
                     if (Array.isArray(n)) {
@@ -3112,7 +3146,14 @@
                                     }
                                 }
                                 if (fr && Array.isArray(fr.feedbacks)) {
-                                    const normalizedServerFb = fr.feedbacks.map(normalizeFeedbackClient).filter(Boolean);
+                                    const deletedSet = new Set(getDeletedFeedbackIds());
+                                    const normalizedServerFb = fr.feedbacks
+                                        .map(normalizeFeedbackClient)
+                                        .filter((item) => item && !deletedSet.has(String(item.id)));
+                                    const serverIds = new Set(normalizedServerFb.map((item) => String(item.id)));
+                                    const remainingDeleted = getDeletedFeedbackIds().filter((id) => serverIds.has(id));
+                                    writeJsonStorage(STORAGE_DELETED_FB_KEY, remainingDeleted);
+
                                     const beforeFbSig = feedbackSig(feedbackItems);
                                     const nextFbSig = feedbackSig(normalizedServerFb);
                                     feedbackItems = normalizedServerFb;
@@ -3292,7 +3333,7 @@
                 });
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok || data.ok === false) {
-                    throw new Error(data.error || "DELETE /api/feedbacks failed");
+                    throw new Error(data.error || `DELETE /api/feedbacks failed (${res.status})`);
                 }
                 return data;
             };
