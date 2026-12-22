@@ -1293,6 +1293,7 @@
             const MAX_NOTIFICATIONS = 20;
             const DECKS_PER_PAGE = 6;
             const TRASH_SYNC_INTERVAL_MS = 25000;
+            const DECK_SYNC_DEBOUNCE_MS = 250;
             const WELCOME_NOTIFICATION_MESSAGE = "Chào mừng bạn đến với website Slide Free";
             const OWNER_GUARD_MESSAGE = "Bạn không phải chủ web, vui lòng đăng nhập để có thể chỉnh sửa theo ý muốn.";
 
@@ -1565,12 +1566,46 @@
             let otpCooldownLeft = 0;
             let otpTimerId = null;
             let isOtpSending = false;
-            let isSavingDeck = false;
+            let isReadingDeckFiles = false;
             let currentPage = 1;
             let activeViewerDeck = null;
             let activeSlideIndex = 0;
             let toastTimer = null;
             let noLinkTimer = null;
+
+            const deckSyncTimers = new Map();
+            const deckSyncInFlight = new Map();
+
+            function syncDeckNow(deckId, options) {
+                const opts = options || {};
+                if (!deckId || typeof window.saveDeckApi !== "function") return Promise.resolve();
+                const deck = decks.find((d) => d && d.id === deckId);
+                if (!deck) {
+                    clearDeckPendingSync(deckId);
+                    return Promise.resolve();
+                }
+                if (deckSyncInFlight.has(deckId)) {
+                    return deckSyncInFlight.get(deckId);
+                }
+                const promise = window.saveDeckApi(deck, { keepalive: Boolean(opts.keepalive) })
+                    .then(() => {
+                        clearDeckPendingSync(deckId);
+                        if (!opts.silent) {
+                            pushNotification("Đã đồng bộ slide lên máy chủ", "success", false);
+                        }
+                    })
+                    .catch((err) => {
+                        console.warn("Save deck API failed:", err && err.message);
+                        if (!opts.silent && !opts.quietError) {
+                            pushNotification("Chưa lưu được slide lên máy chủ — sẽ thử lại khi tải/kết nối", "warning", false);
+                        }
+                    })
+                    .finally(() => {
+                        deckSyncInFlight.delete(deckId);
+                    });
+                deckSyncInFlight.set(deckId, promise);
+                return promise;
+            }
 
             function persistDeckChanges(deck, options) {
                 const opts = options || {};
@@ -1580,21 +1615,25 @@
                 writeJsonStorage(STORAGE_DECKS_KEY, decks);
                 markDeckPendingSync(deck.id);
 
-                if (typeof window.saveDeckApi === "function") {
-                    window.saveDeckApi(deck, { keepalive: Boolean(opts.keepalive) })
-                        .then(() => {
-                            clearDeckPendingSync(deck.id);
-                            if (!opts.silent) {
-                                pushNotification("Đã đồng bộ slide lên máy chủ", "success", false);
-                            }
-                        })
-                        .catch((err) => {
-                            console.warn("Save deck API failed:", err && err.message);
-                            if (!opts.silent) {
-                                pushNotification("Chưa lưu được slide lên máy chủ — sẽ thử lại khi tải/kết nối", "warning", true);
-                            }
-                        });
+                if (typeof window.saveDeckApi !== "function") return;
+
+                if (opts.immediate || opts.keepalive) {
+                    const prev = deckSyncTimers.get(deck.id);
+                    if (prev) {
+                        clearTimeout(prev);
+                        deckSyncTimers.delete(deck.id);
+                    }
+                    syncDeckNow(deck.id, opts);
+                    return;
                 }
+
+                const existingTimer = deckSyncTimers.get(deck.id);
+                if (existingTimer) clearTimeout(existingTimer);
+                const timer = setTimeout(() => {
+                    deckSyncTimers.delete(deck.id);
+                    syncDeckNow(deck.id, { ...opts, quietError: true });
+                }, DECK_SYNC_DEBOUNCE_MS);
+                deckSyncTimers.set(deck.id, timer);
             }
 
             async function flushPendingDecks(options) {
@@ -1602,17 +1641,16 @@
                 if (typeof window.saveDeckApi !== "function") return;
                 const pendingIds = getPendingDeckIds();
                 if (!pendingIds.length) return;
-                for (const id of pendingIds) {
-                    const deck = decks.find((d) => d.id === id);
-                    if (!deck) {
-                        clearDeckPendingSync(id);
-                        continue;
-                    }
-                    try {
-                        await window.saveDeckApi(deck, { keepalive: Boolean(opts.keepalive) });
-                        clearDeckPendingSync(id);
-                    } catch (_) {}
-                }
+                await Promise.allSettled(
+                    pendingIds.map((id) => {
+                        const timer = deckSyncTimers.get(id);
+                        if (timer) {
+                            clearTimeout(timer);
+                            deckSyncTimers.delete(id);
+                        }
+                        return syncDeckNow(id, { ...opts, silent: true, quietError: true });
+                    })
+                );
             }
 
             function renderNotifications() {
@@ -2399,18 +2437,23 @@
                     if (!guardOwnerAction("xóa bài thuyết trình")) return;
                     const prevDecks = decks.slice();
                     const prevTrash = trashDecks.slice();
+                    const pendingTimer = deckSyncTimers.get(id);
+                    if (pendingTimer) {
+                        clearTimeout(pendingTimer);
+                        deckSyncTimers.delete(id);
+                    }
                     decks = decks.filter((d) => d.id !== id);
                     clearDeckPendingSync(id);
                     writeJsonStorage(STORAGE_DECKS_KEY, decks);
                     setTrashState([deck].concat(trashDecks), { forceRender: true });
                     renderDecks();
+                    pushNotification("Đã chuyển bài vào Thùng rác chung", "success", true);
                     if (typeof window.trashDeckApi === "function") {
                         try {
                             await window.trashDeckApi(id);
                             if (typeof window.syncTrashFromServer === "function") {
-                                await window.syncTrashFromServer({ force: true });
+                                window.syncTrashFromServer({ force: true });
                             }
-                            pushNotification("Đã chuyển bài vào Thùng rác chung", "success", true);
                         } catch (err) {
                             decks = prevDecks;
                             writeJsonStorage(STORAGE_DECKS_KEY, decks);
@@ -2449,7 +2492,7 @@
             const addDeckForm = byId("addDeckForm");
             if (addDeckForm) addDeckForm.addEventListener("submit", async (e) => {
                 e.preventDefault();
-                if (isSavingDeck) return;
+                if (isReadingDeckFiles) return;
                 if (!guardOwnerAction("lưu bài thuyết trình")) return;
 
                 const editIdEl = byId("editingDeckIdInput");
@@ -2483,57 +2526,67 @@
                 const desc = ((descInput && descInput.value) || "").trim();
                 const files = filesInput && filesInput.files;
 
-                isSavingDeck = true;
-                if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Đang lưu..."; }
-
-                try {
-                    const newSlides = files && files.length ? await readFilesAsSlides(files) : [];
-                    if (files && files.length && !newSlides.length) {
+                let newSlides = [];
+                if (files && files.length) {
+                    isReadingDeckFiles = true;
+                    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Đang đọc tệp..."; }
+                    try {
+                        newSlides = await readFilesAsSlides(files);
+                    } catch (err) {
+                        setDeckFormError((err && err.message) || "Không thể đọc tệp ảnh/PDF.");
+                        return;
+                    } finally {
+                        isReadingDeckFiles = false;
+                        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Lưu bài"; }
+                    }
+                    if (!newSlides.length) {
                         setDeckFormError("Không thể đọc tệp ảnh/PDF đã chọn. Vui lòng thử lại.");
                         return;
                     }
+                }
 
-                    let savedDeck;
-                    if (editId) {
-                        const idx = decks.findIndex((d) => d.id === editId);
-                        if (idx !== -1) {
-                            const existingSlides = decks[idx].slides || [];
-                            decks[idx] = {
-                                ...decks[idx],
-                                title, source, topic, desc, downloadUrl,
-                                slides: newSlides.length
-                                    ? newSlides
-                                    : (existingSlides.length ? existingSlides : [makeSlideSvg(title, source, "#1d5c4a")])
-                            };
-                            savedDeck = decks[idx];
-                        }
-                        pushNotification("Đã cập nhật bài thuyết trình", "success", true);
-                    } else {
-                        const slides = newSlides.length
-                            ? newSlides
-                            : [makeSlideSvg(title, source + " • " + topic, "#1d5c4a")];
-                        savedDeck = {
-                            id: "deck-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5),
-                            title, source, topic, desc, downloadUrl, slides
+                let savedDeck;
+                if (editId) {
+                    const idx = decks.findIndex((d) => d.id === editId);
+                    if (idx !== -1) {
+                        const existingSlides = decks[idx].slides || [];
+                        decks[idx] = {
+                            ...decks[idx],
+                            title, source, topic, desc, downloadUrl,
+                            slides: newSlides.length
+                                ? newSlides
+                                : (existingSlides.length ? existingSlides : [makeSlideSvg(title, source, "#1d5c4a")])
                         };
-                        decks.unshift(savedDeck);
-                        currentPage = 1;
-                        pushNotification("Đã thêm bài thuyết trình mới", "success", true);
+                        savedDeck = decks[idx];
+                        if (activeViewerDeck && activeViewerDeck.id === editId) {
+                            activeViewerDeck = savedDeck;
+                            const vt = byId("viewerTitle");
+                            const vb = byId("viewerSourceBadge");
+                            if (vt) vt.textContent = savedDeck.title;
+                            if (vb) vb.textContent = savedDeck.source || "Slide";
+                            updateViewerSlide();
+                        }
                     }
+                    pushNotification("Đã cập nhật bài thuyết trình", "success", true);
+                } else {
+                    const slides = newSlides.length
+                        ? newSlides
+                        : [makeSlideSvg(title, source + " • " + topic, "#1d5c4a")];
+                    savedDeck = {
+                        id: "deck-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5),
+                        title, source, topic, desc, downloadUrl, slides
+                    };
+                    decks.unshift(savedDeck);
+                    currentPage = 1;
+                    pushNotification("Đã thêm bài thuyết trình mới", "success", true);
+                }
 
-                    if (savedDeck) {
-                        persistDeckChanges(savedDeck, { silent: true });
-                    } else {
-                        writeJsonStorage(STORAGE_DECKS_KEY, decks);
-                    }
-                    closeModal("addDeckModal");
-                    renderDecks();
-                } catch (err) {
-                    setDeckFormError((err && err.message) || "Không thể lưu bài thuyết trình.");
-                    pushNotification("Lưu bài thuyết trình thất bại", "error", true);
-                } finally {
-                    isSavingDeck = false;
-                    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Lưu bài"; }
+                closeModal("addDeckModal");
+                renderDecks();
+                if (savedDeck) {
+                    persistDeckChanges(savedDeck, { immediate: true, silent: true });
+                } else {
+                    writeJsonStorage(STORAGE_DECKS_KEY, decks);
                 }
             });
 
@@ -2551,37 +2604,42 @@
                 if (!guardOwnerAction("khôi phục thùng rác")) return;
                 if (!trashDecks.length) return;
                 const snapshot = trashDecks.slice();
-                if (typeof window.restoreDeckApi === "function") {
-                    try {
-                        for (const item of snapshot) {
-                            await window.restoreDeckApi(item.id);
-                        }
-                        if (typeof window.fetchDecksApi === "function") {
-                            decks = await window.fetchDecksApi();
-                            writeJsonStorage(STORAGE_DECKS_KEY, decks);
-                        } else {
-                            decks = snapshot.concat(decks);
-                            writeJsonStorage(STORAGE_DECKS_KEY, decks);
-                        }
-                        if (typeof window.syncTrashFromServer === "function") {
-                            await window.syncTrashFromServer({ force: true });
-                        } else {
-                            setTrashState([], { forceRender: true });
-                        }
-                        renderDecks();
-                        pushNotification("Đã khôi phục tất cả từ Thùng rác chung", "success", true);
-                        return;
-                    } catch (err) {
-                        pushNotification("Khôi phục tất cả thất bại: " + (err && err.message ? err.message : ""), "error", true);
-                        if (typeof window.syncTrashFromServer === "function") window.syncTrashFromServer({ force: true });
-                        return;
-                    }
-                }
+                const prevDecks = decks.slice();
                 decks = snapshot.concat(decks);
                 writeJsonStorage(STORAGE_DECKS_KEY, decks);
                 setTrashState([], { forceRender: true });
                 renderDecks();
                 pushNotification("Đã khôi phục tất cả từ Thùng rác", "success", true);
+
+                if (typeof window.restoreDeckApi === "function") {
+                    const results = await Promise.allSettled(snapshot.map((item) => window.restoreDeckApi(item.id)));
+                    const failed = results.filter((r) => r.status === "rejected");
+                    if (failed.length) {
+                        decks = prevDecks;
+                        writeJsonStorage(STORAGE_DECKS_KEY, decks);
+                        setTrashState(snapshot, { forceRender: true });
+                        renderDecks();
+                        pushNotification(`Khôi phục lỗi ${failed.length}/${snapshot.length} bài trên máy chủ`, "error", true);
+                        if (typeof window.syncTrashFromServer === "function") window.syncTrashFromServer({ force: true });
+                        return;
+                    }
+                    if (typeof window.fetchDecksApi === "function") {
+                        window.fetchDecksApi().then((serverDecks) => {
+                            if (!Array.isArray(serverDecks)) return;
+                            const pendingSet = new Set(getPendingDeckIds());
+                            const localById = new Map(decks.filter((x) => x && x.id).map((x) => [x.id, x]));
+                            decks = serverDecks.map((sd) => {
+                                const ld = sd && localById.get(sd.id);
+                                return (ld && (pendingSet.has(sd.id) || (ld.slides || []).length > (sd.slides || []).length)) ? ld : sd;
+                            });
+                            writeJsonStorage(STORAGE_DECKS_KEY, decks);
+                            renderDecks();
+                        }).catch(() => {});
+                    }
+                    if (typeof window.syncTrashFromServer === "function") {
+                        window.syncTrashFromServer({ force: true });
+                    }
+                }
             });
 
             const emptyTrashBtn = byId("emptyTrashBtn");
@@ -2589,35 +2647,23 @@
                 if (!guardOwnerAction("dọn sạch thùng rác")) return;
                 if (!trashDecks.length) return;
                 const snapshot = trashDecks.slice();
-                if (typeof window.deleteDeckApi === "function") {
-                    emptyTrashBtn.disabled = true;
-                    try {
-                        const results = await Promise.allSettled(
-                            snapshot.map((item) => window.deleteDeckApi(item.id))
-                        );
-                        const failed = results.filter((r) => r.status === "rejected");
-                        if (typeof window.syncTrashFromServer === "function") {
-                            await window.syncTrashFromServer({ force: true });
-                        } else if (!failed.length) {
-                            setTrashState([], { forceRender: true });
-                        }
-                        if (failed.length) {
-                            const reason = failed[0].reason && failed[0].reason.message ? failed[0].reason.message : "";
-                            pushNotification(`Dọn rác lỗi ${failed.length}/${snapshot.length}${reason ? ": " + reason : ""}`, "warning", true);
-                        } else {
-                            pushNotification("Đã dọn sạch Thùng rác chung", "info", true);
-                        }
-                        return;
-                    } catch (err) {
-                        pushNotification("Dọn sạch thùng rác thất bại: " + (err && err.message ? err.message : ""), "error", true);
-                        if (typeof window.syncTrashFromServer === "function") window.syncTrashFromServer({ force: true });
-                        return;
-                    } finally {
-                        emptyTrashBtn.disabled = false;
-                    }
-                }
                 setTrashState([], { forceRender: true });
                 pushNotification("Đã dọn sạch Thùng rác", "info", true);
+
+                if (typeof window.deleteDeckApi === "function") {
+                    const results = await Promise.allSettled(snapshot.map((item) => window.deleteDeckApi(item.id)));
+                    const failed = results.filter((r) => r.status === "rejected");
+                    if (failed.length) {
+                        setTrashState(snapshot.concat(trashDecks), { forceRender: true });
+                        const reason = failed[0].reason && failed[0].reason.message ? failed[0].reason.message : "";
+                        pushNotification(`Dọn rác lỗi ${failed.length}/${snapshot.length}${reason ? ": " + reason : ""}`, "warning", true);
+                        if (typeof window.syncTrashFromServer === "function") window.syncTrashFromServer({ force: true });
+                        return;
+                    }
+                    if (typeof window.syncTrashFromServer === "function") {
+                        window.syncTrashFromServer({ force: true });
+                    }
+                }
             });
 
             const trashList = byId("trashList");
@@ -2627,53 +2673,39 @@
                 const id = b.getAttribute("data-id");
                 const target = trashDecks.find((d) => d.id === id);
                 if (!target) return;
-                if (b.getAttribute("data-action") === "restore") {
-                    if (typeof window.restoreDeckApi === "function") {
-                        try {
-                            await window.restoreDeckApi(id);
-                            if (typeof window.fetchDecksApi === "function") {
-                                decks = await window.fetchDecksApi();
-                                writeJsonStorage(STORAGE_DECKS_KEY, decks);
-                            } else {
-                                decks.unshift(target);
-                                writeJsonStorage(STORAGE_DECKS_KEY, decks);
-                            }
-                            if (typeof window.syncTrashFromServer === "function") {
-                                await window.syncTrashFromServer({ force: true });
-                            } else {
-                                setTrashState(trashDecks.filter((d) => d.id !== id), { forceRender: true });
-                            }
-                            renderDecks();
-                            pushNotification("Đã khôi phục bài thuyết trình", "success", true);
-                            return;
-                        } catch (err) {
-                            pushNotification("Khôi phục thất bại: " + (err && err.message ? err.message : ""), "error", true);
-                            return;
-                        }
-                    }
-                    setTrashState(trashDecks.filter((d) => d.id !== id), { forceRender: true });
+                const prevTrash = trashDecks.slice();
+                const prevDecks = decks.slice();
+                const isRestore = b.getAttribute("data-action") === "restore";
+
+                setTrashState(trashDecks.filter((d) => d.id !== id), { forceRender: true });
+                if (isRestore) {
                     decks.unshift(target);
                     writeJsonStorage(STORAGE_DECKS_KEY, decks);
                     renderDecks();
                     pushNotification("Đã khôi phục bài thuyết trình", "success", true);
+                    if (typeof window.restoreDeckApi === "function") {
+                        try {
+                            await window.restoreDeckApi(id);
+                            if (typeof window.syncTrashFromServer === "function") window.syncTrashFromServer({ force: true });
+                        } catch (err) {
+                            decks = prevDecks;
+                            writeJsonStorage(STORAGE_DECKS_KEY, decks);
+                            setTrashState(prevTrash, { forceRender: true });
+                            renderDecks();
+                            pushNotification("Khôi phục thất bại: " + (err && err.message ? err.message : ""), "error", true);
+                        }
+                    }
                 } else {
+                    pushNotification("Đã xóa vĩnh viễn", "warning", true);
                     if (typeof window.deleteDeckApi === "function") {
                         try {
                             await window.deleteDeckApi(id);
-                            if (typeof window.syncTrashFromServer === "function") {
-                                await window.syncTrashFromServer({ force: true });
-                            } else {
-                                setTrashState(trashDecks.filter((d) => d.id !== id), { forceRender: true });
-                            }
-                            pushNotification("Đã xóa vĩnh viễn", "warning", true);
-                            return;
+                            if (typeof window.syncTrashFromServer === "function") window.syncTrashFromServer({ force: true });
                         } catch (err) {
+                            setTrashState(prevTrash, { forceRender: true });
                             pushNotification("Xóa vĩnh viễn thất bại: " + (err && err.message ? err.message : ""), "error", true);
-                            return;
                         }
                     }
-                    setTrashState(trashDecks.filter((d) => d.id !== id), { forceRender: true });
-                    pushNotification("Đã xóa vĩnh viễn", "warning", true);
                 }
             });
 
@@ -2979,7 +3011,7 @@
             updateFeedbackTimestampPreview();
             setInterval(updateFeedbackTimestampPreview, 30000);
 
-            if (fbForm) fbForm.addEventListener("submit", async (e) => {
+            if (fbForm) fbForm.addEventListener("submit", (e) => {
                 e.preventDefault();
                 const text = (byId("fbText").value || "").trim();
                 if (!text) return;
@@ -3001,31 +3033,28 @@
                 });
                 feedbackItems.unshift(newFb);
                 writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
-                if (typeof window.createFeedbackApi === "function") {
-                    try {
-                        const created = await window.createFeedbackApi(newFb);
-                        const createdId = created && created.id ? String(created.id) : "";
-                        if (createdId) {
-                            removeDeletedFeedbackId(createdId);
-                            feedbackItems = feedbackItems.map((f) => (String(f.id) === String(newFb.id) ? normalizeFeedbackClient(created) : f)).filter(Boolean);
-                            writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
-                        }
-                        if (typeof window.fetchFeedbacksApi === "function") {
-                            const latest = await window.fetchFeedbacksApi();
-                            const deletedSet = new Set(getDeletedFeedbackIds());
-                            feedbackItems = Array.isArray(latest)
-                                ? latest.map(normalizeFeedbackClient).filter((f) => f && !deletedSet.has(String(f.id)))
-                                : feedbackItems;
-                            writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
-                        }
-                    } catch (err) {
-                        console.warn("Create feedback API failed:", err && err.message);
-                    }
-                }
                 fbForm.reset();
                 updateFeedbackTimestampPreview();
                 renderFeedback();
                 pushNotification(`Đã gửi góp ý lúc ${formattedNow}`, "success", true);
+
+                if (typeof window.createFeedbackApi === "function") {
+                    window.createFeedbackApi(newFb)
+                        .then((created) => {
+                            const createdId = created && created.id ? String(created.id) : "";
+                            if (createdId) {
+                                removeDeletedFeedbackId(createdId);
+                                feedbackItems = feedbackItems
+                                    .map((f) => (String(f.id) === String(newFb.id) ? normalizeFeedbackClient(created) : f))
+                                    .filter(Boolean);
+                                writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
+                                renderFeedback();
+                            }
+                        })
+                        .catch((err) => {
+                            console.warn("Create feedback API failed:", err && err.message);
+                        });
+                }
             });
 
             const fbList = byId("feedbackList");
@@ -3058,15 +3087,6 @@
                         } else {
                             await apiRequest(`/api/feedbacks/${encodeURIComponent(targetId)}`, { method: "DELETE" });
                         }
-                        const latestRaw = typeof window.fetchFeedbacksApi === "function"
-                            ? await window.fetchFeedbacksApi()
-                            : ((await apiRequest("/api/feedbacks", { timeoutMs: 6000 })).feedbacks || []);
-                        const deletedSet = new Set(getDeletedFeedbackIds());
-                        feedbackItems = (Array.isArray(latestRaw) ? latestRaw : [])
-                            .map(normalizeFeedbackClient)
-                            .filter((f) => f && !deletedSet.has(String(f.id)));
-                        writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
-                        renderFeedback();
                     } catch (err) {
                         removeDeletedFeedbackId(targetId);
                         feedbackItems = prevItems;
