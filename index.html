@@ -1286,6 +1286,7 @@
             const STORAGE_API_BASE_KEY = "slide_free_api_base_url_v1";
             const STORAGE_NOTIF_KEY = "slide_free_notifications_v1";
             const STORAGE_PENDING_DECKS_KEY = "slide_free_pending_decks_v1";
+            const STORAGE_UI_STATE_KEY = "slide_free_ui_state_v1";
 
             const ENABLE_DEV_OTP_STUB = false;
             const OTP_RESEND_COOLDOWN_SEC = 30;
@@ -1458,6 +1459,32 @@
             function writeJsonStorage(key, val) {
                 idbSet(key, val);
                 try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+            }
+
+            function readUiState() {
+                const s = readJsonStorage(STORAGE_UI_STATE_KEY, null);
+                return s && typeof s === "object"
+                    ? {
+                        page: s.page === "viewer" || s.page === "trash" ? s.page : "library",
+                        tab: s.tab === "feedback" ? "feedback" : "library",
+                        deckId: typeof s.deckId === "string" ? s.deckId : "",
+                        slideIndex: Math.max(0, Number(s.slideIndex) || 0)
+                    }
+                    : { page: "library", tab: "library", deckId: "", slideIndex: 0 };
+            }
+
+            function saveUiState(patch) {
+                const next = { ...readUiState(), ...(patch || {}) };
+                writeJsonStorage(STORAGE_UI_STATE_KEY, next);
+            }
+
+            function syncHashForPage(page, tab) {
+                const desiredHash = page === "trash" ? "#trash" : (page === "library" && tab === "feedback" ? "#feedback" : "");
+                if (desiredHash && window.location.hash !== desiredHash) {
+                    try { history.replaceState(null, "", desiredHash); } catch (_) {}
+                } else if (!desiredHash && window.location.hash) {
+                    try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (_) {}
+                }
             }
 
             function getDeletedFeedbackIds() {
@@ -1914,23 +1941,56 @@
             }
 
             function showPage(page) {
+                const normalizedPage = page === "viewer" || page === "trash" ? page : "library";
                 const shell = byId("libraryShell");
                 const viewer = byId("viewerPage");
                 const trash = byId("trashPage");
-                if (shell) shell.style.display = page === "library" ? "" : "none";
-                if (viewer) viewer.classList.toggle("active", page === "viewer");
-                if (trash) trash.classList.toggle("active", page === "trash");
+                if (shell) shell.style.display = normalizedPage === "library" ? "" : "none";
+                if (viewer) viewer.classList.toggle("active", normalizedPage === "viewer");
+                if (trash) trash.classList.toggle("active", normalizedPage === "trash");
+                const ui = readUiState();
+                saveUiState({ page: normalizedPage });
+                syncHashForPage(normalizedPage, ui.tab);
+            }
+
+            function setActiveTab(target) {
+                const tabName = target === "feedback" ? "feedback" : "library";
+                document.querySelectorAll(".nav-tab").forEach((t) => t.classList.toggle("active", t.getAttribute("data-tab") === tabName));
+                const lib = byId("libraryView");
+                const fb = byId("feedbackView");
+                if (lib) lib.hidden = tabName !== "library";
+                if (fb) fb.hidden = tabName !== "feedback";
+                saveUiState({ page: "library", tab: tabName });
+                syncHashForPage("library", tabName);
             }
 
             function openTrashPage() {
+                saveUiState({ page: "trash" });
                 showPage("trash");
                 renderTrash();
-                if (window.location.hash !== "#trash") {
-                    try { history.replaceState(null, "", "#trash"); } catch (_) {}
-                }
                 if (typeof window.syncTrashFromServer === "function") {
                     window.syncTrashFromServer({ force: true });
                 }
+            }
+
+            function restoreSavedUiState() {
+                const ui = readUiState();
+                const hash = window.location.hash;
+                if (hash === "#trash" || (hash !== "#feedback" && ui.page === "trash")) {
+                    showPage("trash");
+                    renderTrash();
+                    return;
+                }
+                if (hash !== "#feedback" && ui.page === "viewer" && ui.deckId) {
+                    const deck = decks.find((d) => d && d.id === ui.deckId);
+                    if (deck) {
+                        openViewer(deck, ui.slideIndex);
+                        return;
+                    }
+                }
+                const targetTab = hash === "#feedback" ? "feedback" : ui.tab;
+                showPage("library");
+                setActiveTab(targetTab);
             }
 
             function renderDecks() {
@@ -2098,12 +2158,14 @@
                     if (cnt) cnt.textContent = "0 / 0 slide";
                     if (strip) strip.innerHTML = "";
                     if (manageList) manageList.innerHTML = `<div class="trash-empty" style="grid-column:1/-1;">Chưa có slide nào.</div>`;
+                    saveUiState({ page: "viewer", deckId: activeViewerDeck.id || "", slideIndex: 0 });
                     syncOwnerDimmedState();
                     return;
                 }
                 activeSlideIndex = Math.max(0, Math.min(activeSlideIndex, slides.length - 1));
                 if (img) img.src = slides[activeSlideIndex];
                 if (cnt) cnt.textContent = `${activeSlideIndex + 1} / ${slides.length} slide`;
+                saveUiState({ page: "viewer", deckId: activeViewerDeck.id || "", slideIndex: activeSlideIndex });
                 if (strip) {
                     strip.innerHTML = slides.map((s, idx) => `
                         <button type="button" class="slide-thumb-btn ${idx === activeSlideIndex ? "active" : ""}" data-thumb-idx="${idx}">
@@ -2131,7 +2193,8 @@
 
             function openViewer(deck, idx) {
                 activeViewerDeck = deck;
-                activeSlideIndex = idx || 0;
+                activeSlideIndex = Math.max(0, Number(idx) || 0);
+                saveUiState({ page: "viewer", deckId: deck.id || "", slideIndex: activeSlideIndex });
                 const t = byId("viewerTitle");
                 const b = byId("viewerSourceBadge");
                 if (t) t.textContent = deck.title || "Trình xem slide";
@@ -2268,13 +2331,15 @@
 
             document.querySelectorAll(".nav-tab").forEach((tab) => {
                 tab.addEventListener("click", () => {
-                    const target = tab.getAttribute("data-tab");
-                    document.querySelectorAll(".nav-tab").forEach((t) => t.classList.toggle("active", t === tab));
-                    const lib = byId("libraryView");
-                    const fb = byId("feedbackView");
-                    if (lib) lib.hidden = target !== "library";
-                    if (fb) fb.hidden = target !== "feedback";
+                    setActiveTab(tab.getAttribute("data-tab"));
                 });
+            });
+
+            window.addEventListener("hashchange", () => {
+                restoreSavedUiState();
+                if (location.hash === "#trash" && typeof window.syncTrashFromServer === "function") {
+                    window.syncTrashFromServer({ force: true });
+                }
             });
 
             FILTER_CONFIG.forEach((c) => {
@@ -2475,7 +2540,11 @@
             const openTrashBtn = byId("openTrashBtn");
             if (openTrashBtn) openTrashBtn.addEventListener("click", openTrashPage);
             const backFromTrashBtn = byId("backFromTrashBtn");
-            if (backFromTrashBtn) backFromTrashBtn.addEventListener("click", () => { showPage("library"); try { history.replaceState(null, "", "#"); } catch (_) {} });
+            if (backFromTrashBtn) backFromTrashBtn.addEventListener("click", () => {
+                saveUiState({ page: "library" });
+                showPage("library");
+                setActiveTab(readUiState().tab);
+            });
 
             const restoreAllTrashBtn = byId("restoreAllTrashBtn");
             if (restoreAllTrashBtn) restoreAllTrashBtn.addEventListener("click", async () => {
@@ -2729,7 +2798,12 @@
             });
 
             const backToLibraryBtn = byId("backToLibraryBtn");
-            if (backToLibraryBtn) backToLibraryBtn.addEventListener("click", () => { activeViewerDeck = null; showPage("library"); });
+            if (backToLibraryBtn) backToLibraryBtn.addEventListener("click", () => {
+                activeViewerDeck = null;
+                saveUiState({ page: "library", deckId: "", slideIndex: 0 });
+                showPage("library");
+                setActiveTab(readUiState().tab);
+            });
 
             const prevSlideBtn = byId("prevSlideBtn");
             if (prevSlideBtn) prevSlideBtn.addEventListener("click", () => {
@@ -3045,6 +3119,7 @@
                     if (idx !== -1) decks[idx] = activeViewerDeck;
                     writeJsonStorage(STORAGE_DECKS_KEY, decks);
                     markDeckPendingSync(activeViewerDeck.id);
+                    saveUiState({ page: "viewer", deckId: activeViewerDeck.id, slideIndex: activeSlideIndex });
                 }
                 flushPendingDecks({ keepalive: true });
             }
@@ -3058,6 +3133,7 @@
             renderDecks();
             renderTrash();
             renderFeedback();
+            restoreSavedUiState();
 
             Promise.all([idbGet(STORAGE_DECKS_KEY), idbGet(STORAGE_TRASH_KEY), idbGet(STORAGE_FB_KEY), idbGet(STORAGE_NOTIF_KEY), idbGet(STORAGE_OWNER_SESSION_KEY)])
                 .then(([d, t, f, n, s]) => {
@@ -3112,6 +3188,7 @@
                     if (decksChanged) { renderDecks(); updateViewerSlide(); }
                     if (trashChanged) renderTrash();
                     if (fbChanged) renderFeedback();
+                    restoreSavedUiState();
 
                     if (canAutoSyncApi()) {
                         flushPendingDecks().then(() => {
@@ -3144,6 +3221,7 @@
                                         renderDecks();
                                         updateViewerSlide();
                                     }
+                                    restoreSavedUiState();
                                 }
                                 if (fr && Array.isArray(fr.feedbacks)) {
                                     const deletedSet = new Set(getDeletedFeedbackIds());
@@ -3424,12 +3502,6 @@
 
                 return syncInFlight;
             };
-
-            window.addEventListener("hashchange", () => {
-                if (location.hash === "#trash" && typeof window.syncTrashFromServer === "function") {
-                    window.syncTrashFromServer({ force: true });
-                }
-            });
         })();
     </script>
 </body>
