@@ -3244,8 +3244,8 @@
                     if (canAutoSyncApi()) {
                         flushPendingDecks().then(() => {
                             Promise.all([
-                                apiRequest("/api/decks", { timeoutMs: 4500 }).catch(() => null),
-                                apiRequest("/api/feedbacks", { timeoutMs: 4500 }).catch(() => null)
+                                apiRequest("/api/decks", { timeoutMs: 60000 }).catch(() => null),
+                                apiRequest("/api/feedbacks", { timeoutMs: 60000 }).catch(() => null)
                             ]).then(([dr, fr]) => {
                                 if (dr && Array.isArray(dr.decks)) {
                                     const beforeServerSig = decksSig(decks);
