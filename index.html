@@ -1228,7 +1228,7 @@
                 <button type="button" class="btn btn-sm" id="closeOwnerLoginBtn" aria-label="Đóng">×</button>
             </div>
             <form id="ownerLoginForm">
-                <div class="field">
+                <div class="field" hidden>
                     <label for="ownerApiBaseInput">API Base URL (tùy chọn — lưu cục bộ)</label>
                     <input type="url" id="ownerApiBaseInput" inputmode="url" placeholder="https://your-worker.example.com">
                 </div>
@@ -1251,7 +1251,7 @@
                     <button type="button" class="btn" id="cancelOwnerLoginBtn">Hủy</button>
                     <button type="submit" class="btn btn-primary" id="submitOtpLoginBtn">Xác nhận OTP</button>
                 </div>
-                <p class="auth-demo-note">
+                <p class="auth-demo-note" hidden>
                     Hook sẵn sàng: <code>requestOtpFromBackend(email)</code> &amp; <code>verifyOtpWithBackend(email, otp)</code>. Mặc định <code>ENABLE_DEV_OTP_STUB = false</code>.
                 </p>
             </form>
