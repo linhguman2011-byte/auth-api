@@ -1004,21 +1004,24 @@
                         <option value="Khác">Khác</option>
                     </select>
                     <select id="topicSelect" aria-hidden="true" style="display:none;">
-                        <option value="all">Tất cả</option>
-                        <option value="Văn học">Văn học</option>
-                        <option value="Toán học">Toán học</option>
-                        <option value="Vật lý">Vật lý</option>
-                        <option value="Địa lý">Địa lý</option>
-                        <option value="Lịch sử">Lịch sử</option>
-                        <option value="Khoa học viễn tưởng">Khoa học viễn tưởng</option>
-                        <option value="Hóa học">Hóa học</option>
-                        <option value="Sinh học">Sinh học</option>
-                        <option value="Tin học">Tin học</option>
-                        <option value="Ngoại ngữ">Ngoại ngữ</option>
-                        <option value="Kinh tế">Kinh tế</option>
-                        <option value="Nghệ thuật">Nghệ thuật</option>
-                        <option value="Khác">Khác</option>
-                    </select>
+                <option value="all">Tất cả</option>
+                <option value="Văn học">Văn học</option>
+                <option value="Toán học">Toán học</option>
+                <option value="Vật lý">Vật lý</option>
+                <option value="Địa lý">Địa lý</option>
+                <option value="Lịch sử">Lịch sử</option>
+                <option value="Khoa học viễn tưởng">Khoa học viễn tưởng</option>
+                <option value="Hóa học">Hóa học</option>
+                <option value="Sinh học">Sinh học</option>
+                <option value="Tin học">Tin học</option>
+                <option value="Ngoại ngữ">Ngoại ngữ</option>
+                <option value="Kinh tế">Kinh tế</option>
+                <option value="Nghệ thuật">Nghệ thuật</option>
+                <option value="Ẩm thực">Ẩm thực</option>
+                <option value="Câu hỏi">Câu hỏi</option>
+                <option value="Bảo vệ môi trường">Bảo vệ môi trường</option>
+                <option value="Khác">Khác</option>
+            </select>
                     <select id="lengthSelect" aria-hidden="true" style="display:none;">
                         <option value="all">Tất cả</option>
                         <option value="1-10">1 → 10 slide</option>
@@ -1162,6 +1165,9 @@
                 <div class="field">
                     <label for="deckTopicInput">Chủ đề</label>
                     <select id="deckTopicInput">
+                        <option value="Ẩm thực">Ẩm thực</option>
+                        <option value="Câu hỏi">Câu hỏi</option>
+                        <option value="Bảo vệ môi trường">Bảo vệ môi trường</option>
                         <option value="Văn học">Văn học</option>
                         <option value="Toán học">Toán học</option>
                         <option value="Vật lý">Vật lý</option>
@@ -2306,7 +2312,7 @@
 
             const FILTER_CONFIG = [
                 { id: "categorySelect", btn: "sourceChipBtn", pop: "sourcePopover", val: "sourceChipValue", opts: [["all", "Tất cả"], ["Canva", "Canva"], ["Google Slide", "Google Slide"], ["PowerPoint", "PowerPoint"], ["Pitch", "Pitch"], ["Keynote", "Keynote"], ["Figma", "Figma"], ["Notion", "Notion"], ["Gamma", "Gamma"], ["Khác", "Khác"]] },
-                { id: "topicSelect", btn: "topicChipBtn", pop: "topicPopover", val: "topicChipValue", opts: [["all", "Tất cả"], ["Văn học", "Văn học"], ["Toán học", "Toán học"], ["Vật lý", "Vật lý"], ["Địa lý", "Địa lý"], ["Lịch sử", "Lịch sử"], ["Khoa học viễn tưởng", "Khoa học viễn tưởng"], ["Hóa học", "Hóa học"], ["Sinh học", "Sinh học"], ["Tin học", "Tin học"], ["Ngoại ngữ", "Ngoại ngữ"], ["Kinh tế", "Kinh tế"], ["Nghệ thuật", "Nghệ thuật"], ["Khác", "Khác"]] },
+                { id: "topicSelect", btn: "topicChipBtn", pop: "topicPopover", val: "topicChipValue", opts: [["all", "Tất cả"], ["Văn học", "Văn học"], ["Toán học", "Toán học"], ["Vật lý", "Vật lý"], ["Địa lý", "Địa lý"], ["Lịch sử", "Lịch sử"], ["Khoa học viễn tưởng", "Khoa học viễn tưởng"], ["Hóa học", "Hóa học"], ["Sinh học", "Sinh học"], ["Tin học", "Tin học"], ["Ngoại ngữ", "Ngoại ngữ"], ["Kinh tế", "Kinh tế"], ["Nghệ thuật", "Nghệ thuật"], ["Ẩm thực", "Ẩm thực"], ["Câu hỏi", "Câu hỏi"], ["Bảo vệ môi trường", "Bảo vệ môi trường"], ["Khác", "Khác"]] },
                 { id: "lengthSelect", btn: "lengthChipBtn", pop: "lengthPopover", val: "lengthChipValue", opts: [["all", "Tất cả"], ["1-10", "1 → 10 slide"], ["11-20", "11 → 20 slide"], ["21-30", "21 → 30 slide"], ["31-50", "31 → 50 slide"], ["51+", "Trên 50 slide"]] }
             ];
 
