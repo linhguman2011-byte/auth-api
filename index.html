@@ -573,7 +573,7 @@
 
         .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px 26px; box-shadow: var(--shadow); }
         .field { margin-bottom: 16px; }
-        .field label { display: block; font-size: 0.86rem; font-weight: 600; margin-bottom: 6px; color: var(--ink-2); }
+        .field label, .field .field-label { display: block; font-size: 0.86rem; font-weight: 600; margin-bottom: 6px; color: var(--ink-2); }
         .field input, .field textarea, .field select {
             width: 100%;
             padding: 12px 15px;
@@ -1042,7 +1042,7 @@
                             <input type="text" id="fbAuthor" placeholder="Để trống sẽ hiển thị là Khách">
                         </div>
                         <div class="field">
-                            <label for="fbType">Loại nội dung</label>
+                            <span class="field-label">Loại nội dung</span>
                             <input type="hidden" id="fbType" value="suggestion">
                             <div class="feedback-type-picker" id="fbTypePicker">
                                 <button type="button" class="feedback-type-btn active" data-type="suggestion" aria-pressed="true">
@@ -1325,6 +1325,36 @@
                 return JSON.stringify(list.map((x) => [x && x.id, x && x.title, x && x.source, x && x.topic, x && x.desc, ((x && x.slides) || []).length]));
             }
 
+            function feedbackSig(list) {
+                if (!Array.isArray(list)) return "";
+                return JSON.stringify(list.map((x) => [x && x.id, x && x.pinned, x && x.text, x && x.type]));
+            }
+
+            function normalizeFeedbackClient(item) {
+                if (!item || typeof item !== "object") return null;
+                if (typeof window.normalizeFeedbackItem === "function") {
+                    const normalized = window.normalizeFeedbackItem(item);
+                    if (normalized) {
+                        return {
+                            ...normalized,
+                            type: normalized.type || normalized.kind || "suggestion",
+                            text: normalized.text ?? normalized.content ?? "",
+                            reactions: normalized.reactions && typeof normalized.reactions === "object" ? normalized.reactions : {}
+                        };
+                    }
+                }
+                const id = String(item.id ?? item._id ?? item.feedbackId ?? "").trim();
+                const author = String(item.author ?? item.name ?? item.user ?? "Khách").trim() || "Khách";
+                const rawType = String(item.type ?? item.kind ?? "suggestion").trim();
+                const type = rawType === "comment" ? "comment" : "suggestion";
+                const text = String(item.text ?? item.content ?? item.message ?? item.body ?? item.note ?? "").trim();
+                const createdAt = item.createdAt ?? item.created_at ?? item.time ?? "";
+                const createdAtTs = item.createdAtTs ?? item.created_at ?? createdAt;
+                const pinned = Boolean(item.pinned ?? item.isPinned ?? false);
+                const reactions = item.reactions && typeof item.reactions === "object" ? item.reactions : {};
+                return { ...item, id, author, type, kind: type, text, content: text, createdAt, createdAtTs, pinned, reactions };
+            }
+
             function escapeHtml(value) {
                 return String(value == null ? "" : value)
                     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -1479,7 +1509,8 @@
 
             let decks = Array.isArray(readJsonStorage(STORAGE_DECKS_KEY, DEFAULT_DECKS)) ? readJsonStorage(STORAGE_DECKS_KEY, DEFAULT_DECKS) : DEFAULT_DECKS.slice();
             let trashDecks = Array.isArray(readJsonStorage(STORAGE_TRASH_KEY, [])) ? readJsonStorage(STORAGE_TRASH_KEY, []) : [];
-            let feedbackItems = Array.isArray(readJsonStorage(STORAGE_FB_KEY, DEFAULT_FEEDBACK)) ? readJsonStorage(STORAGE_FB_KEY, DEFAULT_FEEDBACK) : DEFAULT_FEEDBACK.slice();
+            const rawInitialFb = readJsonStorage(STORAGE_FB_KEY, DEFAULT_FEEDBACK);
+            let feedbackItems = Array.isArray(rawInitialFb) ? rawInitialFb.map(normalizeFeedbackClient).filter(Boolean) : DEFAULT_FEEDBACK.slice();
             let notifications = Array.isArray(readJsonStorage(STORAGE_NOTIF_KEY, [])) ? readJsonStorage(STORAGE_NOTIF_KEY, []) : [];
             let ownerSession = loadOwnerSession();
 
@@ -1725,13 +1756,13 @@
             }
 
             function updateTrashBadge() {
-    const badge = byId("trashCountBadge");
-    if (!badge) return;
-    const count = Array.isArray(trashDecks) ? trashDecks.length : 0;
-    badge.textContent = String(count);
-    badge.hidden = false;
-    badge.style.opacity = count > 0 ? "1" : "0.45";
-}
+                const badge = byId("trashCountBadge");
+                if (!badge) return;
+                const count = Array.isArray(trashDecks) ? trashDecks.length : 0;
+                badge.textContent = String(count);
+                badge.hidden = false;
+                badge.style.opacity = count > 0 ? "1" : "0.45";
+            }
 
             function setTrashState(nextList, options) {
                 const opts = options || {};
@@ -1995,7 +2026,8 @@
                     return;
                 }
                 const ordered = feedbackItems.slice().sort((a, b) => Number(Boolean(b && b.pinned)) - Number(Boolean(a && a.pinned)));
-                list.innerHTML = ordered.map((item, i) => {
+                list.innerHTML = ordered.map((raw, i) => {
+                    const item = normalizeFeedbackClient(raw) || raw;
                     const reactions = item.reactions || {};
                     const isSug = item.type === "suggestion";
                     const chips = PRIMARY_EMOJIS.concat(EXTRA_EMOJIS)
@@ -2854,7 +2886,7 @@
             updateFeedbackTimestampPreview();
             setInterval(updateFeedbackTimestampPreview, 30000);
 
-            if (fbForm) fbForm.addEventListener("submit", (e) => {
+            if (fbForm) fbForm.addEventListener("submit", async (e) => {
                 e.preventDefault();
                 const text = (byId("fbText").value || "").trim();
                 if (!text) return;
@@ -2862,11 +2894,31 @@
                 const type = byId("fbType").value || "suggestion";
                 const now = new Date();
                 const formattedNow = formatFullDateTime(now);
-                const newFb = { id: "fb-" + Date.now(), author, type, text, createdAt: formattedNow, createdAtTs: now.toISOString(), pinned: false, reactions: { "👍": 1 } };
+                const newFb = normalizeFeedbackClient({
+                    id: "fb-" + Date.now(),
+                    author,
+                    type,
+                    kind: type,
+                    text,
+                    content: text,
+                    createdAt: formattedNow,
+                    createdAtTs: now.toISOString(),
+                    pinned: false,
+                    reactions: { "👍": 1 }
+                });
                 feedbackItems.unshift(newFb);
                 writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
                 if (typeof window.createFeedbackApi === "function") {
-                    window.createFeedbackApi(newFb).catch((err) => console.warn("Create feedback API failed:", err.message));
+                    try {
+                        const created = await window.createFeedbackApi(newFb);
+                        if (created && typeof window.fetchFeedbacksApi === "function") {
+                            const latest = await window.fetchFeedbacksApi();
+                            feedbackItems = Array.isArray(latest) ? latest.map(normalizeFeedbackClient).filter(Boolean) : feedbackItems;
+                            writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
+                        }
+                    } catch (err) {
+                        console.warn("Create feedback API failed:", err && err.message);
+                    }
                 }
                 fbForm.reset();
                 updateFeedbackTimestampPreview();
@@ -2875,11 +2927,11 @@
             });
 
             const fbList = byId("feedbackList");
-            if (fbList) fbList.addEventListener("click", (e) => {
+            if (fbList) fbList.addEventListener("click", async (e) => {
                 const pin = e.target.closest("[data-toggle-pin]");
                 if (pin) {
                     if (!guardOwnerAction("ghim góp ý")) return;
-                    const item = feedbackItems.find((f) => f.id === pin.getAttribute("data-toggle-pin"));
+                    const item = feedbackItems.find((f) => String(f.id) === String(pin.getAttribute("data-toggle-pin")));
                     if (!item) return;
                     item.pinned = !item.pinned;
                     writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
@@ -2889,16 +2941,39 @@
                 const delFb = e.target.closest("[data-delete-fb]");
                 if (delFb) {
                     if (!guardOwnerAction("xóa góp ý")) return;
-                    const targetId = delFb.getAttribute("data-delete-fb");
-                    feedbackItems = feedbackItems.filter((f) => f.id !== targetId);
+                    const targetId = String(delFb.getAttribute("data-delete-fb") || "").trim();
+                    if (!targetId) return;
+                    const prevItems = feedbackItems.slice();
+                    delFb.disabled = true;
+                    feedbackItems = feedbackItems.filter((f) => String(f.id) !== targetId);
                     writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
                     renderFeedback();
-                    pushNotification("Đã xóa góp ý", "info", true);
+                    try {
+                        if (typeof window.deleteFeedbackApi === "function") {
+                            await window.deleteFeedbackApi(targetId);
+                        }
+                        if (typeof window.fetchFeedbacksApi === "function") {
+                            const serverList = await window.fetchFeedbacksApi();
+                            feedbackItems = Array.isArray(serverList)
+                                ? serverList.map(normalizeFeedbackClient).filter(Boolean)
+                                : [];
+                            writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
+                            renderFeedback();
+                        }
+                        pushNotification("Đã xóa góp ý", "info", true);
+                    } catch (err) {
+                        feedbackItems = prevItems;
+                        writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
+                        renderFeedback();
+                        pushNotification("Xóa góp ý trên máy chủ thất bại: " + (err && err.message ? err.message : ""), "error", true);
+                    } finally {
+                        delFb.disabled = false;
+                    }
                     return;
                 }
                 const react = e.target.closest(".reaction-chip[data-fb], .emoji-pick-btn[data-fb][data-emoji]");
                 if (react) {
-                    const item = feedbackItems.find((f) => f.id === react.getAttribute("data-fb"));
+                    const item = feedbackItems.find((f) => String(f.id) === String(react.getAttribute("data-fb")));
                     const em = react.getAttribute("data-emoji");
                     if (!item || !em) return;
                     item.reactions = item.reactions || {};
@@ -2961,7 +3036,7 @@
 
                     const prevDecksSig = decksSig(decks);
                     const prevTrashSig = JSON.stringify(trashDecks.map((x) => x && x.id));
-                    const prevFbSig = JSON.stringify(feedbackItems.map((x) => [x && x.id, x && x.pinned, x && x.text]));
+                    const prevFbSig = feedbackSig(feedbackItems);
                     const prevNotifSig = JSON.stringify(notifications.map((x) => [x && x.id, x && x.read]));
 
                     if (Array.isArray(d)) {
@@ -2985,8 +3060,8 @@
                         if (JSON.stringify(trashDecks.map((x) => x && x.id)) !== prevTrashSig) trashChanged = true;
                     }
                     if (Array.isArray(f)) {
-                        feedbackItems = f;
-                        if (JSON.stringify(feedbackItems.map((x) => [x && x.id, x && x.pinned, x && x.text])) !== prevFbSig) fbChanged = true;
+                        feedbackItems = f.map(normalizeFeedbackClient).filter(Boolean);
+                        if (feedbackSig(feedbackItems) !== prevFbSig) fbChanged = true;
                     }
                     if (Array.isArray(n)) {
                         notifications = n.slice(0, MAX_NOTIFICATIONS);
@@ -3037,9 +3112,10 @@
                                     }
                                 }
                                 if (fr && Array.isArray(fr.feedbacks)) {
-                                    const beforeFbSig = JSON.stringify(feedbackItems.map((x) => [x && x.id, x && x.pinned, x && x.text]));
-                                    const nextFbSig = JSON.stringify(fr.feedbacks.map((x) => [x && x.id, x && x.pinned, x && x.text]));
-                                    feedbackItems = fr.feedbacks;
+                                    const normalizedServerFb = fr.feedbacks.map(normalizeFeedbackClient).filter(Boolean);
+                                    const beforeFbSig = feedbackSig(feedbackItems);
+                                    const nextFbSig = feedbackSig(normalizedServerFb);
+                                    feedbackItems = normalizedServerFb;
                                     writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
                                     if (nextFbSig !== beforeFbSig) renderFeedback();
                                 }
@@ -3207,80 +3283,36 @@
                 if (!res.ok || data.ok === false) throw new Error(data.error || "POST /api/feedbacks failed");
                 return data.feedback;
             };
-window.deleteFeedbackApi = async function deleteFeedbackApi(id) {
-  const base = resolveApiBase();
-  const res = await fetch(`${base}/api/feedbacks/${encodeURIComponent(id)}`, {
-    method: "DELETE",
-    headers: authHeaders(),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || data.ok === false) {
-    throw new Error(data.error || "DELETE /api/feedbacks failed");
-  }
-  return data;
-};
-            function normalizeFeedbackItem(item) {
-  if (!item || typeof item !== "object") return null;
-  const id = item.id ?? item._id ?? item.feedbackId ?? "";
-  const author = String(item.author ?? item.name ?? item.user ?? "Khách").trim() || "Khách";
-  const kind = String(item.kind ?? item.type ?? "suggestion").trim();
-  const content = String(
-    item.content ?? item.message ?? item.body ?? item.text ?? item.note ?? ""
-  ).trim();
-  const createdAt = item.createdAt ?? item.created_at ?? item.time ?? "";
-  const pinned = Boolean(item.pinned ?? item.isPinned ?? false);
-  return { ...item, id, author, kind, content, createdAt, pinned };
-}
 
-async function deleteFeedbackAndSync(id, btnEl) {
-  if (!id) return;
-  if (btnEl) btnEl.disabled = true;
+            window.deleteFeedbackApi = async function deleteFeedbackApi(id) {
+                const base = resolveApiBase();
+                const res = await fetch(`${base}/api/feedbacks/${encodeURIComponent(id)}`, {
+                    method: "DELETE",
+                    headers: authHeaders()
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || data.ok === false) {
+                    throw new Error(data.error || "DELETE /api/feedbacks failed");
+                }
+                return data;
+            };
 
-  try {
-    if (typeof window.deleteFeedbackApi === "function") {
-      await window.deleteFeedbackApi(id);
-    } else {
-      const base = typeof resolveApiBase === "function" ? resolveApiBase() : "";
-      const res = await fetch(`${base}/api/feedbacks/${encodeURIComponent(id)}`, {
-        method: "DELETE",
-        headers: typeof authHeaders === "function" ? authHeaders() : {},
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.ok === false) {
-        throw new Error(data.error || `DELETE /api/feedbacks failed (${res.status})`);
-      }
-    }
+            window.normalizeFeedbackItem = function normalizeFeedbackItem(item) {
+                if (!item || typeof item !== "object") return null;
+                const id = String(item.id ?? item._id ?? item.feedbackId ?? "").trim();
+                const author = String(item.author ?? item.name ?? item.user ?? "Khách").trim() || "Khách";
+                const rawType = String(item.type ?? item.kind ?? "suggestion").trim();
+                const type = rawType === "comment" ? "comment" : "suggestion";
+                const text = String(
+                    item.text ?? item.content ?? item.message ?? item.body ?? item.note ?? ""
+                ).trim();
+                const createdAt = item.createdAt ?? item.created_at ?? item.time ?? "";
+                const createdAtTs = item.createdAtTs ?? item.created_at ?? createdAt;
+                const pinned = Boolean(item.pinned ?? item.isPinned ?? false);
+                const reactions = item.reactions && typeof item.reactions === "object" ? item.reactions : {};
+                return { ...item, id, author, type, kind: type, text, content: text, createdAt, createdAtTs, pinned, reactions };
+            };
 
-    const rawList = typeof window.fetchFeedbacksApi === "function"
-      ? await window.fetchFeedbacksApi()
-      : [];
-    const normalized = Array.isArray(rawList)
-      ? rawList.map(normalizeFeedbackItem).filter(Boolean)
-      : [];
-
-    if (typeof feedbacks !== "undefined") {
-      feedbacks = normalized;
-    }
-    if (typeof renderFeedbacks === "function") {
-      renderFeedbacks(normalized);
-    }
-  } catch (err) {
-    console.error("Xóa góp ý thất bại:", err);
-    if (typeof showToast === "function") {
-      showToast("Không xóa được góp ý trên máy chủ (kiểm tra quyền/API).");
-    }
-  } finally {
-    if (btnEl) btnEl.disabled = false;
-  }
-}
-
-document.addEventListener("click", (e) => {
-  const btn = e.target.closest("[data-delete-feedback], .feedback-delete-btn");
-  if (!btn) return;
-  const card = btn.closest("[data-feedback-id]");
-  const id = btn.dataset.deleteFeedback || btn.dataset.id || card?.dataset.feedbackId;
-  deleteFeedbackAndSync(id, btn);
-});
             window.uploadSlideApi = async function uploadSlideApi({ fileName, base64Data, contentType }) {
                 const base = resolveApiBase();
                 const res = await fetch(`${base}/api/upload-slide`, {
