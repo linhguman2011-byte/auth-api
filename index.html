@@ -1361,7 +1361,7 @@
                 } catch (_) {}
 
                 const pad = (n) => String(n).padStart(2, "0");
-                return `${pad(date.getHours())}:${pad(date.getMinutes())}${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+                return `${pad(date.getHours())}:${pad(date.getMinutes())} ${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
             }
 
             function sanitizeExternalUrl(raw) {
@@ -2059,7 +2059,7 @@
                 }
                 activeSlideIndex = Math.max(0, Math.min(activeSlideIndex, slides.length - 1));
                 if (img) img.src = slides[activeSlideIndex];
-                if (cnt) cnt.textContent = `${activeSlideIndex + 1} /${slides.length} slide`;
+                if (cnt) cnt.textContent = `${activeSlideIndex + 1} / ${slides.length} slide`;
                 if (strip) {
                     strip.innerHTML = slides.map((s, idx) => `
                         <button type="button" class="slide-thumb-btn ${idx === activeSlideIndex ? "active" : ""}" data-thumb-idx="${idx}">
@@ -2616,7 +2616,132 @@
                             sendOtpBtn.disabled = false;
                             sendOtpBtn.textContent = "Gửi lại OTP";
                         } else {
-                            sendOtpBtn.textContent = `Gửi lại (${otpCooldownLeft}s)`; } }, 1000); pushNotification("Đã yêu cầu gửi OTP tới " + email, "info", true); } catch (err) { errEl.textContent = (err && err.message) \vert{}\vert{} "Không gửi được OTP."; errEl.style.display = "block"; sendOtpBtn.disabled = false; sendOtpBtn.textContent = "Gửi OTP"; pushNotification("Gửi OTP thất bại", "error", true); } finally { isOtpSending = false; } });  const ownerLoginForm = byId("ownerLoginForm"); if (ownerLoginForm) ownerLoginForm.addEventListener("submit", async (e) => { e.preventDefault(); const errEl = byId("ownerLoginError"); const email = (byId("ownerGmailInput").value \vert{}\vert{} "").trim().toLowerCase(); const otp = (byId("ownerOtpInput").value \vert{}\vert{} "").trim(); if (!otpTargetEmail \vert{}\vert{} otpTargetEmail !== email) { errEl.textContent = "Hãy bấm Gửi OTP trước khi xác nhận."; errEl.style.display = "block"; return; } if (otpExpiresAt && Date.now() > otpExpiresAt) { errEl.textContent = "Mã OTP đã hết hạn."; errEl.style.display = "block"; return; } if (!/^\d{6}$/.test(otp)) { errEl.textContent = "Mã OTP phải gồm 6 chữ số."; errEl.style.display = "block"; return; } const sub = byId("submitOtpLoginBtn"); sub.disabled = true; sub.textContent = "Đang xác minh..."; try { const verified = await verifyOtpWithBackend(email, otp); ownerSession = { verified: true, email, token: (verified && verified.token) \vert{}\vert{} "", verifiedAt: Date.now() }; writeJsonStorage(STORAGE_OWNER_SESSION_KEY, ownerSession); closeModal("ownerLoginModal"); applyOwnerPermissionsUI(); renderDecks(); renderTrash(); renderFeedback(); updateViewerSlide(); pushNotification("Đã đăng nhập Chủ web (" + email + ")", "success", true); flushPendingDecks(); if (typeof window.syncTrashFromServer === "function") window.syncTrashFromServer({ force: true }); } catch (err) { errEl.textContent = (err && err.message) \vert{}\vert{} "Xác minh OTP thất bại."; errEl.style.display = "block"; pushNotification("Xác minh OTP thất bại", "error", true); } finally { sub.disabled = false; sub.textContent = "Xác nhận OTP"; } });  const backToLibraryBtn = byId("backToLibraryBtn"); if (backToLibraryBtn) backToLibraryBtn.addEventListener("click", () => { activeViewerDeck = null; showPage("library"); }); const prevSlideBtn = byId("prevSlideBtn"); if (prevSlideBtn) prevSlideBtn.addEventListener("click", () => { if (!activeViewerDeck \vert{}\vert{} !activeViewerDeck.slides.length) return; activeSlideIndex = (activeSlideIndex - 1 + activeViewerDeck.slides.length) \% activeViewerDeck.slides.length; updateViewerSlide(); }); const nextSlideBtn = byId("nextSlideBtn"); if (nextSlideBtn) nextSlideBtn.addEventListener("click", () => { if (!activeViewerDeck \vert{}\vert{} !activeViewerDeck.slides.length) return; activeSlideIndex = (activeSlideIndex + 1) \% activeViewerDeck.slides.length; updateViewerSlide(); }); const slideStrip = byId("slideStrip"); if (slideStrip) slideStrip.addEventListener("click", (e) => { const btn = e.target.closest("[data-thumb-idx]"); if (!btn) return; activeSlideIndex = Number(btn.getAttribute("data-thumb-idx")) \vert{}\vert{} 0; updateViewerSlide(); }); const exportDeckHtmlBtn = byId("exportDeckHtmlBtn"); if (exportDeckHtmlBtn) exportDeckHtmlBtn.addEventListener("click", () => exportDeckHtml(activeViewerDeck)); const fullscreenSlideBtn = byId("fullscreenSlideBtn"); if (fullscreenSlideBtn) fullscreenSlideBtn.addEventListener("click", () => { const stage = byId("viewerStage"); if (stage && stage.requestFullscreen) stage.requestFullscreen().catch(() => {}); }); const viewerDownloadLinkBtn = byId("viewerDownloadLinkBtn"); if (viewerDownloadLinkBtn) viewerDownloadLinkBtn.addEventListener("click", () => { const url = activeViewerDeck ? sanitizeExternalUrl(activeViewerDeck.downloadUrl) : ""; if (!url) { const ov = byId("noLinkOverlay"); if (ov) { ov.classList.add("open"); ov.setAttribute("aria-hidden", "false"); clearTimeout(noLinkTimer); noLinkTimer = setTimeout(() => { ov.classList.remove("open"); ov.setAttribute("aria-hidden", "true"); }, 2400); } return; } window.open(url, "_blank", "noopener,noreferrer"); }); const closeNoLinkBtn = byId("closeNoLinkBtn"); if (closeNoLinkBtn) closeNoLinkBtn.addEventListener("click", () => { const ov = byId("noLinkOverlay"); if (ov) { ov.classList.remove("open"); ov.setAttribute("aria-hidden", "true"); } });  const openLb = () => { const src = byId("viewerImg") && byId("viewerImg").src; if (!src) return; byId("lightboxImg").src = src; byId("lightbox").classList.add("open"); }; const viewerStage = byId("viewerStage"); if (viewerStage) viewerStage.addEventListener("click", openLb);
+                            sendOtpBtn.textContent = `Gửi lại (${otpCooldownLeft}s)`;
+                        }
+                    }, 1000);
+                    pushNotification("Đã yêu cầu gửi OTP tới " + email, "info", true);
+                } catch (err) {
+                    errEl.textContent = (err && err.message) || "Không gửi được OTP.";
+                    errEl.style.display = "block";
+                    sendOtpBtn.disabled = false;
+                    sendOtpBtn.textContent = "Gửi OTP";
+                    pushNotification("Gửi OTP thất bại", "error", true);
+                } finally {
+                    isOtpSending = false;
+                }
+            });
+
+            const ownerLoginForm = byId("ownerLoginForm");
+            if (ownerLoginForm) ownerLoginForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const errEl = byId("ownerLoginError");
+                const email = (byId("ownerGmailInput").value || "").trim().toLowerCase();
+                const otp = (byId("ownerOtpInput").value || "").trim();
+                if (!otpTargetEmail || otpTargetEmail !== email) {
+                    errEl.textContent = "Hãy bấm Gửi OTP trước khi xác nhận.";
+                    errEl.style.display = "block";
+                    return;
+                }
+                if (otpExpiresAt && Date.now() > otpExpiresAt) {
+                    errEl.textContent = "Mã OTP đã hết hạn.";
+                    errEl.style.display = "block";
+                    return;
+                }
+                if (!/^\d{6}$/.test(otp)) {
+                    errEl.textContent = "Mã OTP phải gồm 6 chữ số.";
+                    errEl.style.display = "block";
+                    return;
+                }
+                const sub = byId("submitOtpLoginBtn");
+                sub.disabled = true;
+                sub.textContent = "Đang xác minh...";
+                try {
+                    const verified = await verifyOtpWithBackend(email, otp);
+                    ownerSession = { verified: true, email, token: (verified && verified.token) || "", verifiedAt: Date.now() };
+                    writeJsonStorage(STORAGE_OWNER_SESSION_KEY, ownerSession);
+                    closeModal("ownerLoginModal");
+                    applyOwnerPermissionsUI();
+                    renderDecks(); renderTrash(); renderFeedback(); updateViewerSlide();
+                    pushNotification("Đã đăng nhập Chủ web (" + email + ")", "success", true);
+                    flushPendingDecks();
+                    if (typeof window.syncTrashFromServer === "function") window.syncTrashFromServer({ force: true });
+                } catch (err) {
+                    errEl.textContent = (err && err.message) || "Xác minh OTP thất bại.";
+                    errEl.style.display = "block";
+                    pushNotification("Xác minh OTP thất bại", "error", true);
+                } finally {
+                    sub.disabled = false;
+                    sub.textContent = "Xác nhận OTP";
+                }
+            });
+
+            const backToLibraryBtn = byId("backToLibraryBtn");
+            if (backToLibraryBtn) backToLibraryBtn.addEventListener("click", () => { activeViewerDeck = null; showPage("library"); });
+
+            const prevSlideBtn = byId("prevSlideBtn");
+            if (prevSlideBtn) prevSlideBtn.addEventListener("click", () => {
+                if (!activeViewerDeck || !activeViewerDeck.slides.length) return;
+                activeSlideIndex = (activeSlideIndex - 1 + activeViewerDeck.slides.length) % activeViewerDeck.slides.length;
+                updateViewerSlide();
+            });
+
+            const nextSlideBtn = byId("nextSlideBtn");
+            if (nextSlideBtn) nextSlideBtn.addEventListener("click", () => {
+                if (!activeViewerDeck || !activeViewerDeck.slides.length) return;
+                activeSlideIndex = (activeSlideIndex + 1) % activeViewerDeck.slides.length;
+                updateViewerSlide();
+            });
+
+            const slideStrip = byId("slideStrip");
+            if (slideStrip) slideStrip.addEventListener("click", (e) => {
+                const btn = e.target.closest("[data-thumb-idx]");
+                if (!btn) return;
+                activeSlideIndex = Number(btn.getAttribute("data-thumb-idx")) || 0;
+                updateViewerSlide();
+            });
+
+            const exportDeckHtmlBtn = byId("exportDeckHtmlBtn");
+            if (exportDeckHtmlBtn) exportDeckHtmlBtn.addEventListener("click", () => exportDeckHtml(activeViewerDeck));
+
+            const fullscreenSlideBtn = byId("fullscreenSlideBtn");
+            if (fullscreenSlideBtn) fullscreenSlideBtn.addEventListener("click", () => {
+                const stage = byId("viewerStage");
+                if (stage && stage.requestFullscreen) stage.requestFullscreen().catch(() => {});
+            });
+
+            const viewerDownloadLinkBtn = byId("viewerDownloadLinkBtn");
+            if (viewerDownloadLinkBtn) viewerDownloadLinkBtn.addEventListener("click", () => {
+                const url = activeViewerDeck ? sanitizeExternalUrl(activeViewerDeck.downloadUrl) : "";
+                if (!url) {
+                    const ov = byId("noLinkOverlay");
+                    if (ov) {
+                        ov.classList.add("open");
+                        ov.setAttribute("aria-hidden", "false");
+                        clearTimeout(noLinkTimer);
+                        noLinkTimer = setTimeout(() => {
+                            ov.classList.remove("open");
+                            ov.setAttribute("aria-hidden", "true");
+                        }, 2400);
+                    }
+                    return;
+                }
+                window.open(url, "_blank", "noopener,noreferrer");
+            });
+
+            const closeNoLinkBtn = byId("closeNoLinkBtn");
+            if (closeNoLinkBtn) closeNoLinkBtn.addEventListener("click", () => {
+                const ov = byId("noLinkOverlay");
+                if (ov) { ov.classList.remove("open"); ov.setAttribute("aria-hidden", "true"); }
+            });
+
+            const openLb = () => {
+                const src = byId("viewerImg") && byId("viewerImg").src;
+                if (!src) return;
+                byId("lightboxImg").src = src;
+                byId("lightbox").classList.add("open");
+            };
+            const viewerStage = byId("viewerStage");
+            if (viewerStage) viewerStage.addEventListener("click", openLb);
             const zoomSlideBtn = byId("zoomSlideBtn");
             if (zoomSlideBtn) zoomSlideBtn.addEventListener("click", openLb);
             const lightbox = byId("lightbox");
@@ -2659,7 +2784,92 @@
                     activeSlideIndex = activeViewerDeck.slides.length - added.length;
                     persistDeckChanges(activeViewerDeck);
                     renderDecks(); updateViewerSlide();
-                    pushNotification(`Đã thêm ${added.length} slide`, "success", true); }); }  const addBlankSlideBtn = byId("addBlankSlideBtn"); if (addBlankSlideBtn) addBlankSlideBtn.addEventListener("click", () => { if (!guardOwnerAction("thêm trang trống") \vert{}\vert{} !activeViewerDeck) return; activeViewerDeck.slides = activeViewerDeck.slides \vert{}\vert{} []; activeViewerDeck.slides.push(makeSlideSvg(activeViewerDeck.title, "Trang " + (activeViewerDeck.slides.length + 1), "#1d5c4a")); activeSlideIndex = activeViewerDeck.slides.length - 1; persistDeckChanges(activeViewerDeck); renderDecks(); updateViewerSlide(); pushNotification("Đã thêm trang trống", "success", true); });  const slideManageList = byId("slideManageList"); if (slideManageList) slideManageList.addEventListener("click", (e) => { if (!guardOwnerAction("chỉnh sửa slide") \vert{}\vert{} !activeViewerDeck) return; const slides = activeViewerDeck.slides \vert{}\vert{} []; const sel = e.target.closest("[data-manage-select]"); if (sel) { activeSlideIndex = Number(sel.getAttribute("data-manage-select")) \vert{}\vert{} 0; return updateViewerSlide(); } const mv = e.target.closest("[data-manage-move]"); if (mv) { const i = Number(mv.getAttribute("data-idx")); const j = mv.getAttribute("data-manage-move") === "up" ? i - 1 : i + 1; if (i < 0 \vert{}\vert{} j < 0 \vert{}\vert{} i >= slides.length \vert{}\vert{} j >= slides.length) return; [slides[i], slides[j]] = [slides[j], slides[i]]; activeSlideIndex = j; persistDeckChanges(activeViewerDeck); return updateViewerSlide(); } const del = e.target.closest("[data-manage-delete]"); if (del) { const i = Number(del.getAttribute("data-manage-delete")); if (i < 0 \vert{}\vert{} i >= slides.length) return; slides.splice(i, 1); activeSlideIndex = Math.max(0, Math.min(activeSlideIndex, slides.length - 1)); persistDeckChanges(activeViewerDeck); renderDecks(); updateViewerSlide(); pushNotification("Đã xóa slide", "info", true); } });  const fbPicker = byId("fbTypePicker"); if (fbPicker) fbPicker.addEventListener("click", (e) => { const btn = e.target.closest(".feedback-type-btn[data-type]"); if (!btn) return; const val = btn.getAttribute("data-type") === "comment" ? "comment" : "suggestion"; byId("fbType").value = val; fbPicker.querySelectorAll(".feedback-type-btn").forEach((b) => { const active = b === btn; b.classList.toggle("active", active); b.setAttribute("aria-pressed", active ? "true" : "false"); }); });  const fbForm = byId("feedbackForm"); const fbTimestampPreview = byId("fbTimestampPreview"); function updateFeedbackTimestampPreview() { if (!fbTimestampPreview) return; fbTimestampPreview.textContent = "Thời gian gửi: " + formatFullDateTime(new Date()); } updateFeedbackTimestampPreview(); setInterval(updateFeedbackTimestampPreview, 30000);  if (fbForm) fbForm.addEventListener("submit", (e) => { e.preventDefault(); const text = (byId("fbText").value \vert{}\vert{} "").trim(); if (!text) return; const author = (byId("fbAuthor").value \vert{}\vert{} "").trim() \vert{}\vert{} "Khách"; const type = byId("fbType").value \vert{}\vert{} "suggestion"; const now = new Date(); const formattedNow = formatFullDateTime(now); const newFb = { id: "fb-" + Date.now(), author, type, text, createdAt: formattedNow, createdAtTs: now.toISOString(), pinned: false, reactions: { "👍": 1 } }; feedbackItems.unshift(newFb); writeJsonStorage(STORAGE_FB_KEY, feedbackItems); if (typeof window.createFeedbackApi === "function") { window.createFeedbackApi(newFb).catch((err) => console.warn("Create feedback API failed:", err.message)); } fbForm.reset(); updateFeedbackTimestampPreview(); renderFeedback(); pushNotification(`Đã gửi góp ý lúc ${formattedNow}`, "success", true);
+                    pushNotification(`Đã thêm ${added.length} slide`, "success", true);
+                });
+            }
+
+            const addBlankSlideBtn = byId("addBlankSlideBtn");
+            if (addBlankSlideBtn) addBlankSlideBtn.addEventListener("click", () => {
+                if (!guardOwnerAction("thêm trang trống") || !activeViewerDeck) return;
+                activeViewerDeck.slides = activeViewerDeck.slides || [];
+                activeViewerDeck.slides.push(makeSlideSvg(activeViewerDeck.title, "Trang " + (activeViewerDeck.slides.length + 1), "#1d5c4a"));
+                activeSlideIndex = activeViewerDeck.slides.length - 1;
+                persistDeckChanges(activeViewerDeck);
+                renderDecks(); updateViewerSlide();
+                pushNotification("Đã thêm trang trống", "success", true);
+            });
+
+            const slideManageList = byId("slideManageList");
+            if (slideManageList) slideManageList.addEventListener("click", (e) => {
+                if (!guardOwnerAction("chỉnh sửa slide") || !activeViewerDeck) return;
+                const slides = activeViewerDeck.slides || [];
+                const sel = e.target.closest("[data-manage-select]");
+                if (sel) {
+                    activeSlideIndex = Number(sel.getAttribute("data-manage-select")) || 0;
+                    return updateViewerSlide();
+                }
+                const mv = e.target.closest("[data-manage-move]");
+                if (mv) {
+                    const i = Number(mv.getAttribute("data-idx"));
+                    const j = mv.getAttribute("data-manage-move") === "up" ? i - 1 : i + 1;
+                    if (i < 0 || j < 0 || i >= slides.length || j >= slides.length) return;
+                    [slides[i], slides[j]] = [slides[j], slides[i]];
+                    activeSlideIndex = j;
+                    persistDeckChanges(activeViewerDeck);
+                    return updateViewerSlide();
+                }
+                const del = e.target.closest("[data-manage-delete]");
+                if (del) {
+                    const i = Number(del.getAttribute("data-manage-delete"));
+                    if (i < 0 || i >= slides.length) return;
+                    slides.splice(i, 1);
+                    activeSlideIndex = Math.max(0, Math.min(activeSlideIndex, slides.length - 1));
+                    persistDeckChanges(activeViewerDeck);
+                    renderDecks(); updateViewerSlide();
+                    pushNotification("Đã xóa slide", "info", true);
+                }
+            });
+
+            const fbPicker = byId("fbTypePicker");
+            if (fbPicker) fbPicker.addEventListener("click", (e) => {
+                const btn = e.target.closest(".feedback-type-btn[data-type]");
+                if (!btn) return;
+                const val = btn.getAttribute("data-type") === "comment" ? "comment" : "suggestion";
+                byId("fbType").value = val;
+                fbPicker.querySelectorAll(".feedback-type-btn").forEach((b) => {
+                    const active = b === btn;
+                    b.classList.toggle("active", active);
+                    b.setAttribute("aria-pressed", active ? "true" : "false");
+                });
+            });
+
+            const fbForm = byId("feedbackForm");
+            const fbTimestampPreview = byId("fbTimestampPreview");
+            function updateFeedbackTimestampPreview() {
+                if (!fbTimestampPreview) return;
+                fbTimestampPreview.textContent = "Thời gian gửi: " + formatFullDateTime(new Date());
+            }
+            updateFeedbackTimestampPreview();
+            setInterval(updateFeedbackTimestampPreview, 30000);
+
+            if (fbForm) fbForm.addEventListener("submit", (e) => {
+                e.preventDefault();
+                const text = (byId("fbText").value || "").trim();
+                if (!text) return;
+                const author = (byId("fbAuthor").value || "").trim() || "Khách";
+                const type = byId("fbType").value || "suggestion";
+                const now = new Date();
+                const formattedNow = formatFullDateTime(now);
+                const newFb = { id: "fb-" + Date.now(), author, type, text, createdAt: formattedNow, createdAtTs: now.toISOString(), pinned: false, reactions: { "👍": 1 } };
+                feedbackItems.unshift(newFb);
+                writeJsonStorage(STORAGE_FB_KEY, feedbackItems);
+                if (typeof window.createFeedbackApi === "function") {
+                    window.createFeedbackApi(newFb).catch((err) => console.warn("Create feedback API failed:", err.message));
+                }
+                fbForm.reset();
+                updateFeedbackTimestampPreview();
+                renderFeedback();
+                pushNotification(`Đã gửi góp ý lúc ${formattedNow}`, "success", true);
             });
 
             const fbList = byId("feedbackList");
@@ -2906,7 +3116,14 @@
                 const token = getOwnerToken();
                 return {
                     "Content-Type": "application/json",
-                    ...(token ? { Authorization: token.startsWith("Bearer ") ? token : `Bearer ${token}` } : {}), ...extra }; }  window.fetchDecksApi = async function fetchDecksApi() { const base = resolveApiBase(); const res = await fetch(`${base}/api/decks`, { cache: "no-store" });
+                    ...(token ? { Authorization: token.startsWith("Bearer ") ? token : `Bearer ${token}` } : {}),
+                    ...extra
+                };
+            }
+
+            window.fetchDecksApi = async function fetchDecksApi() {
+                const base = resolveApiBase();
+                const res = await fetch(`${base}/api/decks`, { cache: "no-store" });
                 const data = await res.json();
                 if (!res.ok || data.ok === false) throw new Error(data.error || "GET /api/decks failed");
                 return Array.isArray(data.decks) ? data.decks : [];
@@ -2920,7 +3137,54 @@
                     description: deck.description ?? deck.desc ?? "",
                     download_url: deck.download_url ?? deck.downloadUrl ?? ""
                 };
-                const res = await fetch(`${base}/api/decks`, { method: "POST", headers: authHeaders(), keepalive: Boolean(options && options.keepalive), body: JSON.stringify(payload) }); const data = await res.json().catch(() => ({})); if (!res.ok \vert{}\vert{} data.ok === false) throw new Error(data.error \vert{}\vert{} "POST /api/decks failed"); return data.deck; };  // Chuyển bài vào thùng rác (PATCH) — không xóa vĩnh viễn window.trashDeckApi = async function trashDeckApi(id) { const base = resolveApiBase(); const res = await fetch(`${base}/api/decks/${encodeURIComponent(id)}`, { method: "PATCH", headers: authHeaders(), body: JSON.stringify({ action: "trash" }) }); const data = await res.json(); if (!res.ok \vert{}\vert{} data.ok === false) throw new Error(data.error \vert{}\vert{} "PATCH trash failed"); return data.deck; };  // Khôi phục bài từ thùng rác (PATCH) window.restoreDeckApi = async function restoreDeckApi(id) { const base = resolveApiBase(); const res = await fetch(`${base}/api/decks/${encodeURIComponent(id)}`, { method: "PATCH", headers: authHeaders(), body: JSON.stringify({ action: "restore" }) }); const data = await res.json(); if (!res.ok \vert{}\vert{} data.ok === false) throw new Error(data.error \vert{}\vert{} "PATCH restore failed"); return data.deck; };  // Xóa vĩnh viễn (DELETE) window.deleteDeckApi = async function deleteDeckApi(id) { const base = resolveApiBase(); const res = await fetch(`${base}/api/decks/${encodeURIComponent(id)}`, { method: "DELETE", headers: authHeaders() }); const data = await res.json(); if (!res.ok \vert{}\vert{} data.ok === false) throw new Error(data.error \vert{}\vert{} "DELETE /api/decks failed"); };  window.fetchFeedbacksApi = async function fetchFeedbacksApi() { const base = resolveApiBase(); const res = await fetch(`${base}/api/feedbacks`, { cache: "no-store" });
+                const res = await fetch(`${base}/api/decks`, {
+                    method: "POST",
+                    headers: authHeaders(),
+                    keepalive: Boolean(options && options.keepalive),
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || data.ok === false) throw new Error(data.error || "POST /api/decks failed");
+                return data.deck;
+            };
+
+            window.trashDeckApi = async function trashDeckApi(id) {
+                const base = resolveApiBase();
+                const res = await fetch(`${base}/api/decks/${encodeURIComponent(id)}`, {
+                    method: "PATCH",
+                    headers: authHeaders(),
+                    body: JSON.stringify({ action: "trash" })
+                });
+                const data = await res.json();
+                if (!res.ok || data.ok === false) throw new Error(data.error || "PATCH trash failed");
+                return data.deck;
+            };
+
+            window.restoreDeckApi = async function restoreDeckApi(id) {
+                const base = resolveApiBase();
+                const res = await fetch(`${base}/api/decks/${encodeURIComponent(id)}`, {
+                    method: "PATCH",
+                    headers: authHeaders(),
+                    body: JSON.stringify({ action: "restore" })
+                });
+                const data = await res.json();
+                if (!res.ok || data.ok === false) throw new Error(data.error || "PATCH restore failed");
+                return data.deck;
+            };
+
+            window.deleteDeckApi = async function deleteDeckApi(id) {
+                const base = resolveApiBase();
+                const res = await fetch(`${base}/api/decks/${encodeURIComponent(id)}`, {
+                    method: "DELETE",
+                    headers: authHeaders()
+                });
+                const data = await res.json();
+                if (!res.ok || data.ok === false) throw new Error(data.error || "DELETE /api/decks failed");
+            };
+
+            window.fetchFeedbacksApi = async function fetchFeedbacksApi() {
+                const base = resolveApiBase();
+                const res = await fetch(`${base}/api/feedbacks`, { cache: "no-store" });
                 const data = await res.json();
                 if (!res.ok || data.ok === false) throw new Error(data.error || "GET /api/feedbacks failed");
                 return Array.isArray(data.feedbacks) ? data.feedbacks : [];
@@ -2932,7 +3196,19 @@
                     ...payload,
                     content: payload.content ?? payload.text ?? ""
                 };
-                const res = await fetch(`${base}/api/feedbacks`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const data = await res.json(); if (!res.ok \vert{}\vert{} data.ok === false) throw new Error(data.error \vert{}\vert{} "POST /api/feedbacks failed"); return data.feedback; };  window.uploadSlideApi = async function uploadSlideApi({ fileName, base64Data, contentType }) { const base = resolveApiBase(); const res = await fetch(`${base}/api/upload-slide`, {
+                const res = await fetch(`${base}/api/feedbacks`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(body)
+                });
+                const data = await res.json();
+                if (!res.ok || data.ok === false) throw new Error(data.error || "POST /api/feedbacks failed");
+                return data.feedback;
+            };
+
+            window.uploadSlideApi = async function uploadSlideApi({ fileName, base64Data, contentType }) {
+                const base = resolveApiBase();
+                const res = await fetch(`${base}/api/upload-slide`, {
                     method: "POST",
                     headers: authHeaders(),
                     body: JSON.stringify({ fileName, base64Data, contentType })
@@ -2956,7 +3232,9 @@
                         const headers = {};
                         const token = getOwnerToken();
                         if (token) {
-                            headers.Authorization = token.startsWith("Bearer ") ? token : `Bearer ${token}`; }  const res = await fetch(`${base}/api/decks/trash`, {
+                            headers.Authorization = token.startsWith("Bearer ") ? token : `Bearer ${token}`;
+                        }
+                        const res = await fetch(`${base}/api/decks/trash`, {
                             cache: "no-store",
                             credentials: "include",
                             headers
