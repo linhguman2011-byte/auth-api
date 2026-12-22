@@ -2117,7 +2117,7 @@
                 updateTrashBadge();
                 if (!list) return;
                 if (!trashDecks.length) {
-                    list.innerHTML = `<div class="trash-empty" style="grid-column:1/-1;">Không có slide nào trong đây đâu, ra ngoài thư viện để tìm slide khác nhé</div>`;
+                    list.innerHTML = `<div class="trash-empty" style="grid-column:1/-1;">Không có bài thuyết trình nào trong đây đâu nhé.</div>`;
                     if (restoreAll) restoreAll.hidden = true;
                     if (emptyBtn) emptyBtn.hidden = true;
                     syncOwnerDimmedState();
